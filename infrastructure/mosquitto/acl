@@ -1,0 +1,11 @@
+# The backend reads every device topic and may write config.
+user aiota-backend
+topic read aiota/healthlab/v1/devices/#
+topic write aiota/healthlab/v1/devices/+/config
+
+# Each device account (username = device id) may only publish its own data and read its own config.
+pattern write aiota/healthlab/v1/devices/%u/telemetry
+pattern write aiota/healthlab/v1/devices/%u/waveform
+pattern write aiota/healthlab/v1/devices/%u/status
+pattern write aiota/healthlab/v1/devices/%u/events
+pattern read aiota/healthlab/v1/devices/%u/config

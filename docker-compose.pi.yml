@@ -1,0 +1,15 @@
+# Raspberry Pi 4 (Raspberry Pi OS 64-bit). Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.pi.yml up -d --build
+services:
+  backend:
+    platform: linux/arm64
+    volumes: ["/var/lib/aiota:/data"]
+    deploy: { resources: { limits: { memory: 900m } } }
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "3" } }
+  nginx:
+    platform: linux/arm64
+    ports: !override ["80:80"]
+    logging: { driver: json-file, options: { max-size: "2m", max-file: "2" } }
+  mosquitto:
+    platform: linux/arm64
+    deploy: { resources: { limits: { memory: 64m } } }

@@ -1,0 +1,7 @@
+[Unit]
+Description=AIOTA nightly backup
+
+[Service]
+Type=oneshot
+User=aiota
+ExecStart=/opt/aiota/scripts/backup/backup.sh /var/lib/aiota /var/backups/aiota

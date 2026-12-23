@@ -1,0 +1,31 @@
+"""Fault library. Faults only alter the simulated stream; nothing touches real hardware."""
+
+# code: (title, sim parameter overrides, observable log line, hint, explanation and procedure)
+FAULTS = {
+    "sensor_disconnected": ("Sensor disconnected", {"comm_lost": True}, "sensor: no data frames received",
+        "Do any samples arrive at all?", "Check the sensor connector and signal wire, then power-cycle with wiring verified."),
+    "power_unavailable": ("Power supply unavailable", {"comm_lost": True}, "controller: no heartbeat, USB device absent",
+        "Is the controller itself alive?", "Check USB cable, supply and the board power LED; measure VCC with a multimeter."),
+    "baud_mismatch": ("UART baud-rate mismatch", {"garbled": True}, "serial: unreadable characters, frame checksum errors",
+        "Look at what the serial log shows.", "Make both ends use the same baud rate (115200 for the examples)."),
+    "mqtt_failure": ("MQTT connection failure", {"comm_lost": True}, "gateway: MQTT connect refused, retrying",
+        "The sensor node is alive; where does data stop?", "Check broker address, port, credentials and Wi-Fi."),
+    "packet_loss": ("Packet loss", {"packet_loss": 0.35}, "gateway: sequence numbers skip",
+        "Watch the gaps and the loss counter.", "Improve Wi-Fi signal, reduce payload rate, check buffering."),
+    "invalid_format": ("Invalid data format", {"garbled": True}, "backend: payload failed schema validation",
+        "Data arrives but is rejected.", "Compare the payload with the protocol schema and firmware version."),
+    "electrode_off": ("Electrode disconnection", {"electrode_off": True}, "frontend: lead signal near zero",
+        "The stream is alive but has no physiology.", "Re-attach electrodes on clean dry skin; check lead wires."),
+    "interference": ("Excessive electrical interference", {"interference": 2.0}, "quality: periodic noise",
+        "Look at the spectrum.", "Move away from mains wiring, check reference electrode, apply a notch filter."),
+    "saturation": ("Saturated analog signal", {"clip_level": 0.7}, "quality: flat tops",
+        "Look at the waveform peaks.", "Reduce gain or offset so the signal stays inside the ADC range."),
+    "i2c_failure": ("I2C communication failure", {"comm_lost": True}, "controller: I2C read NACK at sensor address",
+        "Which bus does this sensor use?", "Check SDA/SCL, pull-ups, address and ground."),
+    "stale_readings": ("Stale sensor readings", {"frozen": True}, "gateway: identical values repeated",
+        "Is the data actually changing?", "Check that the firmware re-reads the sensor and sends fresh timestamps."),
+    "calibration_error": ("Calibration error", {"gain_error": 2.5}, "quality: amplitude outside expected range",
+        "Compare the amplitude with the expected value.", "Re-run calibration and restore a known-good profile."),
+    "adc_resolution": ("ADC resolution mismatch", {"quantise_bits": 4}, "analytics: signal moves in coarse steps",
+        "Zoom into the trace.", "Match the configured ADC bits to the hardware; padding cannot add real resolution."),
+}

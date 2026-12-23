@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@import "uplot/dist/uPlot.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #070d1a;
+  --bg-2: #0b1428;
+  --panel: rgb(15 25 46 / 0.78);
+  --panel-solid: #0f192e;
+  --line: rgb(148 175 214 / 0.14);
+  --ink: #e6eefb;
+  --mute: #8fa3c2;
+  --accent: #22d3ee;
+  --teal: #2dd4bf;
+  --emerald: #34d399;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+  --grid: rgb(34 211 238 / 0.06);
+  color-scheme: dark;
+}
+
+.light {
+  --bg: #eef3fa;
+  --bg-2: #e3ebf6;
+  --panel: rgb(255 255 255 / 0.86);
+  --panel-solid: #ffffff;
+  --line: rgb(30 55 90 / 0.14);
+  --ink: #0d1b30;
+  --mute: #4d607c;
+  --accent: #0891b2;
+  --teal: #0d9488;
+  --emerald: #059669;
+  --warn: #b45309;
+  --danger: #be123c;
+  --grid: rgb(8 145 178 / 0.07);
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-panel: var(--panel);
+  --color-panel-solid: var(--panel-solid);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-accent: var(--accent);
+  --color-teal: var(--teal);
+  --color-emerald: var(--emerald);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgb(34 211 238 / 0.09), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgb(52 211 153 / 0.07), transparent 60%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.scope-grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Glass blur is expensive on the Raspberry Pi GPU, so performance mode turns it off. */
+.glass {
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+}
+.perf .glass {
+  background: var(--panel-solid);
+  backdrop-filter: none;
+}
+
+.uplot,
+.u-wrap {
+  font-family: var(--font-sans);
+}
+.u-legend {
+  display: none;
+}
+
+.flow {
+  stroke-dasharray: 6 8;
+  animation: flow 1.2s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    animation: none;
+  }
+}
+
+input[type="range"] {
+  accent-color: var(--accent);
+  height: 28px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+}

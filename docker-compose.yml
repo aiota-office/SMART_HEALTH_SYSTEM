@@ -1,0 +1,29 @@
+# Development / single PC (Windows with Docker Desktop, Linux, macOS).
+# Before first start: create infrastructure/mosquitto/passwd (see docs/deployment/README.md).
+services:
+  backend:
+    build: { context: ., dockerfile: infrastructure/docker/backend.Dockerfile }
+    env_file: .env
+    environment:
+      AIOTA_MQTT_HOST: mosquitto
+    volumes: [aiota-data:/data]
+    depends_on: [mosquitto]
+    restart: unless-stopped
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes: [./infrastructure/nginx/aiota.conf:/etc/nginx/conf.d/default.conf:ro]
+    depends_on: [backend]
+    restart: unless-stopped
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports: ["1883:1883"]
+    volumes:
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infrastructure/mosquitto/acl:/mosquitto/config/acl:ro
+      - ./infrastructure/mosquitto/passwd:/mosquitto/config/passwd:ro
+      - mosquitto-data:/mosquitto/data
+    restart: unless-stopped
+volumes:
+  aiota-data:
+  mosquitto-data:

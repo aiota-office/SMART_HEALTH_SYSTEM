@@ -1,0 +1,12 @@
+# Full-screen Chromium on the touchscreen. Runs in the desktop user's graphical session.
+[Unit]
+Description=AIOTA kiosk browser
+After=graphical-session.target
+
+[Service]
+ExecStart=/opt/aiota/scripts/raspberry-pi/kiosk.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

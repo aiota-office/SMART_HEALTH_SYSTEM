@@ -1,0 +1,84 @@
+# Project status — v0.1.0 (2026-12-14)
+
+✅ implemented and tested in software · 🟡 partial · ⬜ not done · 🔌 needs physical hardware to validate
+
+## Tests actually executed (development PC, Windows 11, Python 3.13, Node 22)
+
+| Suite | Command | Result |
+|---|---|---|
+| Backend (pytest) | `pytest backend/tests` | **52 passed** |
+| Frontend type check | `npx tsc --noEmit` (strict) | **passed** |
+| Frontend unit (Vitest) | `npx vitest run` | **23 passed** (signal utilities, anatomy sources) |
+| Frontend production build | `npx vite build` | **passed** |
+| Firmware compile (PlatformIO) | `pio run -d <project>` | see below |
+| Browser check (built-in browser, 1280 × 800) | manual | all 21 routes render; login, live stream, recording → observations → XP, PDF report, 3D anatomy selection/exploded view verified; all 12 anatomy sources checked visually (highlight, placement markers, labels, info panel) |
+| MQTT end to end | amqtt test broker + `scripts/simulated_mqtt_device.py` | device online, telemetry and ECG waveform shown in hardware mode and labelled "simulated device" |
+
+Backend tests cover: authentication and token revocation, role permissions (403 for students/viewers/faculty
+where required), first-time setup lock, WebSocket auth rejection, simulation streaming, recording, waveform
+retrieval, all four report formats, analytics (and rejection of invalid cutoffs), session privacy and review,
+device registration, MQTT payload validation (bad JSON, wrong schema version, topic/device mismatch, empty
+measurements, unregistered device), sequence-gap packet loss, serial frame checksum parsing, binary waveform
+payloads, calibration conversion and profile restore, quiz scoring with hidden answers and one-time XP, fault
+challenges, assignments and observation XP, assistant citations and medical-question refusal, simulated-device
+data never stored as hardware. DSP tests use synthetic signals: deterministic generators across chunking,
+heart rate recovery at 50/80/130 bpm, 80 BPM / 1 mV reference, filters, notch, Nyquist validation, frequency and
+RMS, EEG band power, respiration rate, quality flags, sequence wraparound, anti-aliased resampling.
+
+### Firmware compile results
+
+| Project | Board | Result |
+|---|---|---|
+| atmega2560 (node) | Mega 2560 | ✅ RAM 522 B, flash 7.4 kB |
+| dfrobot_ecg, bioamp_ecg/eeg/emg/eog, grove_emg | Mega 2560 | ✅ each RAM 279 B, flash 4.5 kB |
+| grove_gsr | Mega 2560 | ✅ |
+| mlx90614 | Mega 2560 | ✅ |
+| max30102 | Mega 2560 | ✅ RAM 489 B, flash 7.8 kB (needed the DFRobot_RTU library, now declared) |
+| esp32 (gateway) | ESP32 dev | ✅ RAM 46 kB (14 %), flash 761 kB (58 %) |
+| mr60bha2 | XIAO ESP32C6 | ⬜ not verified — the ESP32-C6 toolchain download from GitHub timed out; library API also unverified |
+
+**No firmware has been run on a physical board.**
+
+## Feature checklist
+
+| Area | Status | Notes |
+|---|---|---|
+| Auth, RBAC (6 roles), audit, rate limit | ✅ | Argon2, revocable JWT, server-side permission checks |
+| Database + migrations + seed | ✅ | 32 tables, Alembic `0001`, SQLite WAL; PostgreSQL configurable but untested |
+| Simulation (13 signals, artifacts, faults, seed) | ✅ | 80 BPM / 1 mV reference |
+| Dashboard (vitals, waves, status, latency, stale data, clock offset, widgets) | ✅ | |
+| Live monitor, oscilloscope (trigger, cursors, measurements, PNG/CSV, raw vs filtered) | ✅ | |
+| Signal analytics (filters, FFT, PSD, ECG/EEG/EMG/EOG/GSR/respiration) | ✅ | |
+| 3D anatomy (layers, selection, isolate, exploded, labels, search, views, live animation, quality) | ✅ | procedural, labelled simplified |
+| Anatomy **Sources** (ECG, EEG, EMG, EOG, PPG, RESP, PCG, GSR, NIBP, BIOZ, TEMP, DUST) | ✅ | highlights the body parts used, 3D sensor placement (electrodes, leads, cuff, clip, radar, IR, microphone, particles), info panel with live waveform; `?source=` links from Live Monitor and Oscilloscope |
+| Licensed anatomy GLB | ⬜ | import path implemented, no model sourced |
+| 14 experiments (all 24 sections), firmware copy/download | ✅ | content to be reviewed by faculty |
+| Compliance tracker | ✅ | 19 items |
+| Device management, serial + MQTT acquisition | ✅ 🔌 | real devices untested |
+| Calibration center | ✅ 🔌 | no sensor calibrated yet |
+| Recording, playback, compare, delete, storage | ✅ | |
+| Reports PDF/CSV/Excel/JSON | ✅ | |
+| Student portal, faculty, admin, quizzes, gamification, certificate | ✅ | |
+| Fault lab (explore + challenges) | ✅ | |
+| AI assistant (FTS5, citations, consent, limits, refusal) | ✅ | external provider path untested (no key) |
+| Digital twin (2D, from registry and telemetry) | ✅ | 3D twin not built |
+| Voice interaction | ⬜ | |
+| OTA updates | ⬜ | documented as future work |
+| i18n | 🟡 | English complete; Hindi/Kannada registered, untranslated |
+| Offline/PWA | 🟡 | local assets + service worker; not tested offline on HTTPS |
+| Docker, Nginx, Mosquitto ACL, systemd, kiosk, backup/restore, CI | 🟡 | written; Docker not installed on dev PC, Pi scripts not run |
+| Raspberry Pi performance | ⬜ 🔌 | targets in `docs/deployment/performance.md` |
+
+## Known issues
+
+- Anatomy labels no longer use drei `<Html>` (its nested React roots dropped labels under React 19); they are a projected HTML overlay.
+- The 3D scene takes several seconds to appear under software WebGL (a loading overlay is shown).
+- The main JS chunk is 522 kB (172 kB gzip); route-level splitting already applied.
+- `scripts/benchmarking/benchmark.py` uses the Unix `resource` module (runs on the Pi, not on Windows).
+- The development `.env` has demo mode enabled; never copy it to a deployment.
+
+## Hardware-dependent validation still required
+
+Each sensor example on the delivered SKU; MAX30102 board type and library API; MR60BHA2 library API; ESP32
+gateway with level shifting; Mosquitto authentication with real devices; touchscreen resolution and touch;
+kiosk boot; Pi performance and thermal behaviour; electrical isolation review before any human use.

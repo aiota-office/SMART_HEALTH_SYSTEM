@@ -1,0 +1,23 @@
+# Native (non-Docker) install. Installed by scripts/raspberry-pi/setup.sh.
+[Unit]
+Description=AIOTA Smart Health Lab backend
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=aiota
+WorkingDirectory=/opt/aiota
+EnvironmentFile=/opt/aiota/.env
+Environment=AIOTA_DATA_DIR=/var/lib/aiota
+ExecStart=/opt/aiota/.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aiota
+ProtectHome=true
+PrivateTmp=true
+SupplementaryGroups=dialout
+
+[Install]
+WantedBy=multi-user.target
