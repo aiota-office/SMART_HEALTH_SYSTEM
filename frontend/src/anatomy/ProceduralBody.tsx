@@ -493,7 +493,7 @@ export function bodyLabels(o: {
     }
   }
   if (o.markers) {
-    for (const s of SOURCES) out.push({ key: `d-${s.id}`, text: s.id, at: s.placements[0].position, color: s.color, variant: "dot", onClick: () => o.onPickSource(s.id) });
+    for (const s of SOURCES) out.push({ key: `d-${s.id}`, text: s.id, at: s.dot ?? s.placements[0].position, color: s.color, variant: "dot", onClick: () => o.onPickSource(s.id) });
   }
   return out;
 }

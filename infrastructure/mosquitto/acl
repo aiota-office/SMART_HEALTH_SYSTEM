@@ -8,4 +8,5 @@ pattern write aiota/healthlab/v1/devices/%u/telemetry
 pattern write aiota/healthlab/v1/devices/%u/waveform
 pattern write aiota/healthlab/v1/devices/%u/status
 pattern write aiota/healthlab/v1/devices/%u/events
+pattern write aiota/healthlab/v1/devices/%u/reading
 pattern read aiota/healthlab/v1/devices/%u/config

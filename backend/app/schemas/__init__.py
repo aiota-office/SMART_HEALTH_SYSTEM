@@ -47,7 +47,7 @@ class DeviceIn(BaseModel):
 
 
 class SerialStart(BaseModel):
-    port: str = Field(max_length=120, pattern=r"^(COM\d{1,3}|/dev/tty[A-Za-z0-9_.\-]+)$")
+    port: str = Field(max_length=120, pattern=r"^(COM\d{1,3}|/dev/tty[A-Za-z0-9_.\-]+|MOCK)$")
     baud: Literal[9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600] = 115200
 
 

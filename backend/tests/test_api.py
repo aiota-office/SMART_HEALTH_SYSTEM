@@ -157,8 +157,8 @@ def test_serial_frames(client, auth):
                 protocol.encode_frame("AW1,node-001,ECG,x,1,250,adc,1")]:
         with pytest.raises(protocol.FrameError):
             protocol.parse_frame(bad)
-    assert serial_service.process_line(good)
-    assert not serial_service.process_line("noise")
+    assert serial_service.process_line(good) == "frame"
+    assert serial_service.process_line("noise") == "text"  # banners and debug prints are logged, not errors
 
 
 def test_binary_waveform_payload():

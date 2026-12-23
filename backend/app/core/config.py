@@ -26,6 +26,9 @@ class Settings(BaseSettings):
 
     max_recording_seconds: int = 1800
     max_storage_mb: int = 2048
+    history_days: int = 30
+    stale_after_seconds: float = 5.0
+    mock_serial: bool = False  # adds a "MOCK" port that produces clearly labelled simulated MLX90614 lines
 
     # Optional external AI provider (OpenAI-compatible chat completions endpoint).
     ai_api_key: str = ""

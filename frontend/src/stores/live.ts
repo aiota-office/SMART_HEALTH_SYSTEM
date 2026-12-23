@@ -27,6 +27,37 @@ export interface RecordingState {
   experiment?: string;
 }
 
+export interface HardwareStatus {
+  state: "connected" | "reconnecting" | "disconnected";
+  transport: "usb" | "mqtt";
+  port: string | null;
+  baud: number | null;
+  device_uid: string | null;
+  sensor: string | null;
+  mode: Mode | null;
+  stale: boolean;
+  seconds_since_reading: number | null;
+  error: string | null;
+  lines: number;
+  readings: number;
+  frames: number;
+  text_lines: number;
+  errors: number;
+  reconnects: number;
+  last_received_at: string | null;
+  last_reading_at: string | null;
+  connected_at: string | null;
+}
+
+export interface SensorReading {
+  sensor: string;
+  mode: Mode;
+  device_id: string;
+  received_at?: string;
+  data: Record<string, number | boolean | string>;
+  at: number;
+}
+
 interface LiveState {
   status: "idle" | "connecting" | "open" | "closed";
   mode: Mode;
@@ -40,6 +71,8 @@ interface LiveState {
   fault: { code: string | null; log: string | null };
   lastSessionId: number | null;
   deviceEvents: { device_id: string; level: string; message: string; at: number }[];
+  hardware: HardwareStatus | null;
+  sensors: Record<string, SensorReading>;
 }
 
 export const useLive = create<LiveState>(() => ({
@@ -55,6 +88,8 @@ export const useLive = create<LiveState>(() => ({
   fault: { code: null, log: null },
   lastSessionId: null,
   deviceEvents: [],
+  hardware: null,
+  sensors: {},
 }));
 
 export const buffers = new Map<string, Ring>();
@@ -97,7 +132,7 @@ export function useChannels(channels: string[]): void {
 function resetData(): void {
   buffers.clear();
   lastData = 0;
-  useLive.setState({ scalars: {}, lastDataAt: null });
+  useLive.setState({ scalars: {}, sensors: {}, lastDataAt: null });
 }
 
 interface Incoming {
@@ -168,6 +203,16 @@ function handle(m: Incoming): void {
       break;
     case "error":
       toast(m.message as string, "error");
+      break;
+    case "sensor_reading": {
+      const r = { sensor: m.sensor as string, mode: (m.mode as Mode) ?? "simulation", device_id: m.device_id as string,
+        received_at: m.received_at as string | undefined, data: m.data as SensorReading["data"], at: Date.now() };
+      useLive.setState((st) => ({ sensors: { ...st.sensors, [r.sensor]: r } }));
+      lastData = r.at;
+      break;
+    }
+    case "hardware_status":
+      useLive.setState({ hardware: m.status as HardwareStatus });
       break;
     case "pong":
       useLive.setState({ latencyMs: Math.max(0, Math.round(performance.now() - (m.t as number))) });

@@ -62,6 +62,8 @@ class Ingestor:
         if len(parts) != len(prefix) + 2 or parts[: len(prefix)] != prefix or len(payload) > 65536:
             return False
         device_id, kind = parts[-2], parts[-1]
+        if kind == "reading":
+            return self.handle_reading(device_id, payload)
         model = protocol.MODELS.get(kind)
         if model is None:
             return False
@@ -75,6 +77,33 @@ class Ingestor:
             self.rejected += 1
             return False
         return self.handle(kind, message, "mqtt")
+
+    def handle_reading(self, device_id: str, payload: bytes) -> bool:
+        """Adapter JSON (the same format as USB serial) published by an ESP32 gateway."""
+        import json
+
+        from pydantic import ValidationError
+
+        from . import adapters, readings
+
+        try:
+            obj = json.loads(payload)
+            adapter = adapters.find(obj.get("sensor")) if isinstance(obj, dict) else None
+            if adapter is None or adapter.model is None:
+                raise ValueError("unknown or planned sensor")
+            reading = adapter.parse(obj)
+        except (ValueError, ValidationError, AttributeError) as exc:
+            self.rejected += 1
+            log.warning("Invalid reading from %s: %s", device_id, str(exc)[:200])
+            return False
+        with SessionLocal() as db:
+            if not db.scalar(select(Device.id).where(Device.device_uid == device_id)):
+                self.rejected += 1
+                return False
+        self.accepted += 1
+        mode = "simulation" if obj.get("mode") == "simulation" else "hardware"
+        readings.accept(adapter, reading, device_id=device_id, mode=mode)
+        return True
 
     def _forward(self, kind: str, m) -> None:
         if kind == "waveform":

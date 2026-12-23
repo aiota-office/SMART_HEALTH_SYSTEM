@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useMutation } from "@tanstack/react-query";
 import { Activity, BrainCircuit, Expand, Eye, EyeOff, Focus, Layers, Loader2, MapPin, Maximize, RotateCcw, Search, ShieldAlert, Tag, Target, X } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { OrbitControls as OrbitImpl } from "three-stdlib";
 import { Waveform } from "../charts/Waveform";
 import { useScalar } from "../components/live";
@@ -128,7 +128,8 @@ function SourcePanel({ source, onClose }: { source: SourceInfo; onClose: () => v
           <Waveform channel={source.channel} seconds={source.window} height={110} color={source.color} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to={`/experiments/${source.experiment}`} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open experiment</Link>
+          {source.page && <Link to={source.page} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open live temperature experiment</Link>}
+          <Link to={`/experiments/${source.experiment}`} className={source.page ? "inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm" : "inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]"}>Experiment guide</Link>
           <Link to={`/oscilloscope?channel=${source.channel}`} className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm">Oscilloscope</Link>
         </div>
         {["ECG", "EEG", "EMG", "EOG", "GSR", "BIOZ"].includes(source.id) && (
@@ -145,6 +146,7 @@ export default function AnatomyPage() {
   const user = useAuth((s) => s.user);
   const mode = useLive((s) => s.mode);
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const source = sourceById(params.get("source")) ?? null;
   const [visible, setVisible] = useState<Record<Layer, boolean>>({ skin: true, muscular: false, skeletal: true, circulatory: true, respiratory: true, nervous: true });
   const [selected, setSelected] = useState<OrganId | null>(null);
@@ -201,6 +203,12 @@ export default function AnatomyPage() {
     }
   }, [user, award]);
 
+  /** Body hotspots: sources with a live experiment page open it; others are highlighted on the body. */
+  const hotspot = useCallback((id: string) => {
+    const page = sourceById(id)?.page;
+    if (page) navigate(page);
+    else pickSource(id);
+  }, [navigate, pickSource]);
   const info = selected ? byId(selected) : null;
   const matches = useMemo(() => {
     const q = search.toLowerCase();
@@ -212,8 +220,8 @@ export default function AnatomyPage() {
   }, [search, pickSource, select]);
   const labelNodes = useRef(new Map<string, HTMLElement>());
   const screenLabels = useMemo(
-    () => (useGlb ? [] : bodyLabels({ visible, selected, isolate, exploded, labels, markers, source, onSelect: select, onPickSource: pickSource })),
-    [useGlb, visible, selected, isolate, exploded, labels, markers, source, select, pickSource],
+    () => (useGlb ? [] : bodyLabels({ visible, selected, isolate, exploded, labels, markers, source, onSelect: select, onPickSource: hotspot })),
+    [useGlb, visible, selected, isolate, exploded, labels, markers, source, select, hotspot],
   );
   const settings = { low: { dpr: 1, seg: 14, aa: false }, medium: { dpr: 1.5, seg: 24, aa: true }, high: { dpr: 2, seg: 40, aa: true } }[quality];
   // Continuous rendering only while something moves; otherwise frames are drawn on demand.
@@ -347,6 +355,9 @@ export default function AnatomyPage() {
                 ))}
               </div>
               <ul className="mt-2 space-y-1 text-sm">{info.sensors.map((s) => <li key={s.name}><span className="font-medium">{s.name}</span> <span className="text-mute">— {s.note}</span></li>)}</ul>
+              {SOURCES.filter((s) => s.page && s.organs.includes(info.id)).map((s) => (
+                <Link key={s.id} to={s.page!} className="mt-2 inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open live {s.full.toLowerCase()} experiment</Link>
+              ))}
               <p className="mt-3 mb-1 text-xs font-semibold tracking-wide text-mute uppercase">Experiments</p>
               <div className="flex flex-wrap gap-2">{info.experiments.map((c) => <Link key={c} to={`/experiments/${c}`} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open {c.toUpperCase()} experiment</Link>)}</div>
               <div className="mt-3 flex gap-2">

@@ -29,6 +29,7 @@ const Faults = page(() => import("./pages/Faults"));
 const Devices = page(() => import("./pages/Devices"));
 const Twin = page(() => import("./pages/Twin"));
 const Calibration = page(() => import("./pages/Calibration"));
+const TemperatureLab = page(() => import("./pages/TemperatureLab"));
 const Recordings = page(() => import("./pages/Recordings"));
 const Reports = page(() => import("./pages/Reports"));
 const Learning = page(() => import("./pages/Learning"));
@@ -92,6 +93,7 @@ function Shell() {
           <Route path="/devices" element={<Devices />} />
           <Route path="/twin" element={<Twin />} />
           <Route path="/calibration" element={<Calibration />} />
+          <Route path="/lab/temperature" element={<TemperatureLab />} />
           <Route path="/recordings" element={<Recordings />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/learning" element={<Learning />} />

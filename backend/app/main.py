@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from .acquisition.hub import hub
 from .acquisition.serial_service import serial_service
-from .api import auth, devices, lab, learning, ws
+from .api import auth, devices, hardware, lab, learning, ws
 from .core.config import ROOT, get_settings
 from .core.db import SessionLocal, get_db
 from .core.security import audit, current_user, require
@@ -38,7 +38,7 @@ async def lifespan(_: FastAPI):
     mqtt_service.start()
     yield
     mqtt_service.stop()
-    serial_service.stop()
+    serial_service.disconnect()
 
 
 app = FastAPI(title="AIOTA Smart Health Lab API", version="0.1.0", lifespan=lifespan,
@@ -64,7 +64,7 @@ async def guard(request: Request, call_next):
 
 
 api = APIRouter(prefix="/api/v1")
-for module in (auth, devices, lab, learning):
+for module in (auth, devices, hardware, lab, learning):
     api.include_router(module.router)
 
 SETTING_KEYS = {"leaderboard"}

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15 — Physical sensor integration, phase 1
+
+- Real MLX90614 integration over USB serial, tested with the physical sensor: port discovery, manual port and
+  baud selection, connect/disconnect, automatic reconnection, stale-data detection, server timestamps.
+- Sensor adapter registry (`backend/app/acquisition/adapters.py`): MLX90614 implemented; MAX30102, Grove GSR,
+  DFRobot ECG, Grove EMG, BioAmp EXG and MR60BHA2 registered as planned.
+- Accepts newline JSON, the board's human-readable status blocks and AIOTA frames; other text is logged.
+- Reading history in SQLite (`sensor_readings`, migration 0002) with API, CSV export and retention.
+- MQTT `…/reading` topic shares the same adapters (for ESP32 gateways and the Windows serial bridge).
+- Temperature Lab page: connection panel, 12 measurement cards, real-time and historical graphs, raw serial
+  viewer, recording, observation table, reports, full screen. Anatomy TEMP hotspot opens it.
+- Header shows the transport (HARDWARE · USB / MOCK USB / no source). Disconnects never fall back to simulation.
+- `scripts/windows/serial_bridge.py`, `firmware/sensor_examples/mlx90614_json`, development MOCK serial port.
+
 ## 0.2.0 — 2026-12-14
 
 - Anatomy: new **Sources** selector for all 12 measurement sources. Selecting one highlights the body parts it

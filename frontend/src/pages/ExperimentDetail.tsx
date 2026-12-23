@@ -107,6 +107,7 @@ export default function ExperimentDetail() {
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
               <Link className="text-accent underline" to={`/oscilloscope?channel=${e.channel}`}>Open in oscilloscope</Link>
               <Link className="text-accent underline" to="/analytics">Analyse a recording</Link>
+              {e.code === "bt" && <Link className="font-medium text-accent underline" to="/lab/temperature">Open the live MLX90614 dashboard</Link>}
             </div>
           </Card>
           <Section id="theory" title="Theory and measurement principle" icon={BookOpen}>

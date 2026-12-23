@@ -1,10 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cpu, Plug, Plus, RefreshCw, Trash2, Usb } from "lucide-react";
+import { Cpu, Plug, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Badge, Button, Card, Empty, Input, Label, Loading, Modal, Note, PageHeader, Select, Table, Textarea } from "../components/ui";
+import { HardwarePanel } from "../components/HardwarePanel";
+import { Badge, Button, Card, Empty, Input, Label, Loading, Modal, PageHeader, Select, Table, Textarea } from "../components/ui";
 import { api, del, post, put } from "../services/api";
 import { can, useAuth } from "../stores/auth";
 import { useLive } from "../stores/live";
@@ -76,34 +77,6 @@ function DeviceForm({ device, onDone }: { device?: Device; onDone: () => void })
   );
 }
 
-function SerialPanel({ acq }: { acq?: Acquisition }) {
-  const qc = useQueryClient();
-  const ports = useQuery({ queryKey: ["ports"], queryFn: () => api<{ port: string; description: string }[]>("/system/serial/ports") });
-  const [port, setPort] = useState("");
-  const [baud, setBaud] = useState(115200);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["acquisition"] });
-  const start = useMutation({ mutationFn: () => post("/system/serial/start", { port, baud }), onSuccess: () => { toast(`Reading ${port}`, "success"); void refresh(); } });
-  const stop = useMutation({ mutationFn: () => post("/system/serial/stop"), onSuccess: () => void refresh() });
-  const s = acq?.serial;
-  return (
-    <Card title="Direct USB serial acquisition" icon={Usb} actions={<Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => ports.refetch()}>Ports</Button>}>
-      <p className="mb-3 text-xs text-mute">For a Mega connected by USB to the computer running the server. The device ID inside the frames must be registered.</p>
-      <div className="flex flex-wrap gap-2">
-        <Select className="max-w-60" value={port} onChange={(e) => setPort(e.target.value)} aria-label="Serial port">
-          <option value="">{ports.data?.length ? "Choose port…" : "No serial ports found"}</option>
-          {ports.data?.map((p) => <option key={p.port} value={p.port}>{p.port} — {p.description}</option>)}
-        </Select>
-        <Select className="max-w-32" value={baud} onChange={(e) => setBaud(Number(e.target.value))} aria-label="Baud rate">
-          {[9600, 19200, 38400, 57600, 115200, 230400].map((b) => <option key={b} value={b}>{b}</option>)}
-        </Select>
-        {s?.running ? <Button variant="danger" loading={stop.isPending} onClick={() => stop.mutate()}>Stop</Button> : <Button variant="primary" disabled={!port} loading={start.isPending} onClick={() => start.mutate()}>Start</Button>}
-      </div>
-      {s && <p className="mt-2 text-xs text-mute">Status: {s.running ? `reading ${s.port} @ ${s.baud}` : "stopped"} · good frames {s.frames} · rejected frames {s.bad_frames}{s.error ? ` · error: ${s.error}` : ""}</p>}
-      {baud === 9600 && <Note tone="warn">9600 bps carries scalar or reduced-rate data only — not full-rate waveforms.</Note>}
-    </Card>
-  );
-}
-
 export default function Devices() {
   const user = useAuth((s) => s.user);
   const manage = can(user, "devices.manage");
@@ -130,7 +103,7 @@ export default function Devices() {
           <p className="mt-2 text-xs text-mute">Messages accepted {acq.data?.accepted ?? 0} · rejected (invalid or unregistered) {acq.data?.rejected ?? 0}</p>
           <p className="mt-2 text-xs text-mute">Topics: aiota/healthlab/v1/devices/&lt;device_id&gt;/telemetry | waveform | status | events | config</p>
         </Card>
-        {manage ? <SerialPanel acq={acq.data} /> : <Card title="Direct USB serial">Requires a technician or administrator.</Card>}
+        <HardwarePanel />
       </div>
       <Card title={`Registered devices (${devices.data?.length ?? 0})`} className="mb-4">
         {devices.isLoading ? <Loading /> : devices.data?.length ? (

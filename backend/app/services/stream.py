@@ -76,7 +76,20 @@ class SimStream:
                              "samples": np.round(x, 4).tolist(), "seq": self.seq, "mode": "simulation"})
         if self.ticks % 10 == 0:
             messages.append(self.scalars(p))
+            messages.append(self.simulated_mlx(p))
         return messages
+
+    def simulated_mlx(self, p: SimParams) -> dict:
+        """A reading in the MLX90614 firmware format, generated and labelled as simulation."""
+        t0 = self.ticks / 10
+        surface = generate("TEMP", int(t0 * 4), 20, p)  # 20 samples at 4 Hz, like the firmware buffer
+        surface = surface + self.rng.normal(0, 0.02, surface.size)
+        lo, hi, mean = float(surface.min()), float(surface.max()), float(surface.mean())
+        data = {"sensor": "MLX90614", "ambient_c": round(26.5 + 0.3 * np.sin(t0 / 120), 2), "surface_c": round(mean, 2),
+                "surface_f": round(mean * 1.8 + 32, 2), "minimum_c": round(lo, 2), "maximum_c": round(hi, 2),
+                "variation_c": round(round(hi, 2) - round(lo, 2), 2), "stable": hi - lo < 0.2, "warmed_up": t0 >= 10, "samples": 20}
+        return {"type": "sensor_reading", "sensor": "MLX90614", "sensor_uid": "temp-001", "device_id": "simulator",
+                "mode": "simulation", "seq": self.seq, "data": data}
 
     def _estimate(self, channel: str, min_s: float, fn):
         x = self.history.get(channel)

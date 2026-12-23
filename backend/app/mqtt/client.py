@@ -35,7 +35,7 @@ class MqttService:
             log.error("MQTT connection refused: %s", reason_code)
             return
         self.connected = True
-        for kind in ("telemetry", "waveform", "status", "events"):
+        for kind in ("telemetry", "waveform", "status", "events", "reading"):
             client.subscribe(f"{TOPIC_PREFIX}/+/{kind}", qos=0)
 
     def _on_disconnect(self, *_args):

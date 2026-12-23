@@ -41,6 +41,10 @@ export interface SourceInfo {
   window: number;
   camera: { target: V3; offset: V3 };
   note?: string;
+  /** Live experiment page opened by this source's body hotspot. */
+  page?: string;
+  /** Where the hotspot dot sits on the body (defaults to the first placement). */
+  dot?: V3;
 }
 
 const FRONT: V3 = [0, 0, 1];
@@ -201,12 +205,12 @@ export const SOURCES: SourceInfo[] = [
     id: "TEMP", name: "TEMP", full: "Body surface temperature", color: "#facc15",
     measures: "Skin surface temperature from its infrared emission (non-contact).",
     origin: "Every surface emits infrared radiation that rises with temperature; a thermopile sensor converts it to a reading.",
-    regions: ["head"], organs: ["skin"], bodyParts: ["Forehead skin (temporal area)"],
+    regions: ["head"], organs: ["skin"], bodyParts: ["Forehead skin (temporal area) — body surface, not core temperature"],
     placements: [{ label: "MLX90614 infrared sensor, 1–3 cm from the forehead", kind: "ir", position: [0, 0.81, 0.17], normal: [0, 0, -1] }],
     steps: ["Hold the sensor 1–3 cm from dry skin so the target fills its field of view.", "Wait for the reading to stabilise.", "Remember this is surface, not core, temperature."],
     hardware: "DFRobot Gravity MLX90614-DCC (procured)", status: "procured",
     signal: "Skin surface typically 30–36 °C; simulated at 2 samples/s.",
-    experiment: "bt", channel: "TEMP", window: 30,
+    experiment: "bt", channel: "TEMP", window: 30, page: "/lab/temperature", dot: [0.035, 0.83, 0.09],
     camera: { target: [0, 0.78, 0.05], offset: [0.4, 0.1, 0.65] },
   },
   {
@@ -218,7 +222,7 @@ export const SOURCES: SourceInfo[] = [
     steps: ["Place the sensor at breathing height in the room, away from direct airflow.", "Let it warm up.", "Log the concentration over time."],
     hardware: "Future dust sensor — simulation only", status: "simulation",
     signal: "Typically 0–500 µg/m³; simulated at 1 sample/s.",
-    experiment: "dust", channel: "DUST", window: 30,
+    experiment: "dust", channel: "DUST", window: 30, dot: [-0.22, 0.74, 0.25],
     camera: { target: [0, 0.55, 0.1], offset: [0.9, 0.15, 1.3] },
     note: "Environmental measurement — the body parts show where inhaled particles act, not where a sensor is attached.",
   },

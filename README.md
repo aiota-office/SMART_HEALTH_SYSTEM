@@ -33,6 +33,22 @@ Without demo mode, create the first administrator from the server:
 cd backend; ..\.venv\Scripts\python -m app.cli create-admin admin "Lab Administrator"
 ```
 
+## Physical sensor: MLX90614 over USB (Windows)
+
+Start the backend and the frontend in two PowerShell windows:
+
+```powershell
+cd D:\smart_health; .\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+```powershell
+cd D:\smart_health\frontend; npm run dev
+```
+
+Open http://localhost:5173/lab/temperature, switch to **Hardware**, choose the Arduino's COM port at 115200 and
+press **Connect**. Close the Arduino IDE Serial Monitor first. Details, the Docker serial bridge and accepted message
+formats are in [docs/hardware/mlx90614-usb.md](docs/hardware/mlx90614-usb.md).
+
 ## Tests
 
 ```powershell
@@ -64,4 +80,4 @@ Current results are in [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 The procured hardware does not meet several client specifications (24-bit ECG ADC, 22-bit SpO₂ ADC, electrode
 respiration, NIBP, bio-impedance). These are tracked honestly in the in-app compliance tracker and
-[docs/hardware](docs/hardware/README.md). Hardware integration is **not yet validated on physical sensors**.
+[docs/hardware](docs/hardware/README.md). Only the MLX90614 has been tested with physical hardware so far.

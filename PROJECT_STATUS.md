@@ -1,4 +1,4 @@
-# Project status — v0.1.0 (2026-12-14)
+# Project status — v0.3.0 (2026-12-15)
 
 ✅ implemented and tested in software · 🟡 partial · ⬜ not done · 🔌 needs physical hardware to validate
 
@@ -6,12 +6,13 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend (pytest) | `pytest backend/tests` | **52 passed** |
+| Backend (pytest) | `pytest backend/tests` | **76 passed** (incl. 24 hardware tests with mock serial sources) |
 | Frontend type check | `npx tsc --noEmit` (strict) | **passed** |
 | Frontend unit (Vitest) | `npx vitest run` | **23 passed** (signal utilities, anatomy sources) |
 | Frontend production build | `npx vite build` | **passed** |
 | Firmware compile (PlatformIO) | `pio run -d <project>` | see below |
 | Browser check (built-in browser, 1280 × 800) | manual | all 21 routes render; login, live stream, recording → observations → XP, PDF report, 3D anatomy selection/exploded view verified; all 12 anatomy sources checked visually (highlight, placement markers, labels, info panel) |
+| **Physical sensor (MLX90614 on Arduino Mega, COM9, 115200)** | Temperature Lab → Hardware → Connect | **tested 2026-12-15**: 2,209 lines received, 146 valid readings stored, 0 communication errors; live values, graph and history verified. Board ran the status-block firmware. Stale detection and reconnection were tested with mock sources only (cable not pulled) |
 | MQTT end to end | amqtt test broker + `scripts/simulated_mqtt_device.py` | device online, telemetry and ECG waveform shown in hardware mode and labelled "simulated device" |
 
 Backend tests cover: authentication and token revocation, role permissions (403 for students/viewers/faculty
@@ -35,9 +36,10 @@ RMS, EEG band power, respiration rate, quality flags, sequence wraparound, anti-
 | mlx90614 | Mega 2560 | ✅ |
 | max30102 | Mega 2560 | ✅ RAM 489 B, flash 7.8 kB (needed the DFRobot_RTU library, now declared) |
 | esp32 (gateway) | ESP32 dev | ✅ RAM 46 kB (14 %), flash 761 kB (58 %) |
+| mlx90614_json | Mega 2560 | ✅ RAM 514 B, flash 8.1 kB (not yet flashed to the board) |
 | mr60bha2 | XIAO ESP32C6 | ⬜ not verified — the ESP32-C6 toolchain download from GitHub timed out; library API also unverified |
 
-**No firmware has been run on a physical board.**
+Only the user's own MLX90614 firmware has run on a physical board so far; the project's firmware projects are compile-checked only.
 
 ## Feature checklist
 
@@ -54,7 +56,9 @@ RMS, EEG band power, respiration rate, quality flags, sequence wraparound, anti-
 | Licensed anatomy GLB | ⬜ | import path implemented, no model sourced |
 | 14 experiments (all 24 sections), firmware copy/download | ✅ | content to be reviewed by faculty |
 | Compliance tracker | ✅ | 19 items |
-| Device management, serial + MQTT acquisition | ✅ 🔌 | real devices untested |
+| MLX90614 USB serial integration (adapter registry, reconnect, stale detection, history, Temperature Lab) | ✅ | **tested with the physical sensor** |
+| Other sensors (MAX30102, GSR, ECG, EMG, BioAmp, MR60BHA2) | 🔌 | adapters registered as planned; readings rejected until implemented |
+| Device management, serial + MQTT acquisition | ✅ 🔌 | MQTT with real ESP32 untested |
 | Calibration center | ✅ 🔌 | no sensor calibrated yet |
 | Recording, playback, compare, delete, storage | ✅ | |
 | Reports PDF/CSV/Excel/JSON | ✅ | |

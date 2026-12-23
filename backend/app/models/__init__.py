@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Table, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, String, Table, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.db import Base
@@ -302,3 +302,15 @@ class AppSetting(Row, Base):
     __tablename__ = "application_settings"
     key: Mapped[str] = mapped_column(String(80), unique=True)
     value: Mapped[dict] = mapped_column(JSON)
+
+
+class SensorReading(Row, Base):
+    """One validated reading from a sensor adapter (about 1 per second for the MLX90614)."""
+
+    __tablename__ = "sensor_readings"
+    __table_args__ = (Index("ix_sensor_readings_sensor_time", "sensor", "received_at"),)
+    device_uid: Mapped[str] = mapped_column(String(64), index=True)
+    sensor: Mapped[str] = mapped_column(String(40))
+    mode: Mapped[str] = mapped_column(String(20))
+    received_at: Mapped[datetime] = mapped_column(DateTime)
+    data: Mapped[dict] = mapped_column(JSON)

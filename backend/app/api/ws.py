@@ -6,6 +6,7 @@ import time
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from ..acquisition.hub import hub
+from ..acquisition.serial_service import serial_service
 from ..content.faults import FAULTS
 from ..core.db import SessionLocal
 from ..core.security import has_permission, user_from_token
@@ -79,7 +80,9 @@ async def live(ws: WebSocket):
     async def produce_hardware():
         while True:
             m = await queue.get()
-            if state["mode"] == "hardware" and (m["type"] != "waveform" or m["channel"] in stream.channels):
+            if m["type"] == "hardware_status":
+                await send(m)  # connection state is shown in every mode
+            elif state["mode"] == "hardware" and (m["type"] != "waveform" or m["channel"] in stream.channels):
                 await deliver(m)
 
     async def consume():
@@ -144,6 +147,7 @@ async def live(ws: WebSocket):
                     await send({"type": "notice", "message": f"Recording saved (session {sid})", "session_id": sid})
 
     await send({"type": "ready", "mode": state["mode"], "params": stream.params.as_dict()})
+    await send({"type": "hardware_status", "status": serial_service.status()})
     tasks = [asyncio.create_task(f()) for f in (consume, produce_simulation, produce_hardware)]
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)

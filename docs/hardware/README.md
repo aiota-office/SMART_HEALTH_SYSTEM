@@ -1,6 +1,6 @@
 # Hardware integration
 
-**Status: firmware compiles; nothing has yet been validated on the delivered sensors.** Verify every SKU,
+**Status:** the MLX90614 is integrated and tested over USB, see [mlx90614-usb.md](mlx90614-usb.md). Other sensors are not yet validated. Verify every SKU,
 board revision, pinout and library API on the bench before connecting a person.
 
 ## Inventory

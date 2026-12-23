@@ -115,7 +115,7 @@ def map_sensor(sensor_id: int, device_id: int, user: User = Depends(require("dev
 
 @router.get("/system/acquisition")
 def acquisition(user: User = Depends(current_user)):
-    return {"serial": serial_service.state, "mqtt": {"configured": bool(get_settings().mqtt_host),
+    return {"serial": serial_service.legacy_state, "mqtt": {"configured": bool(get_settings().mqtt_host),
             "connected": mqtt_service.connected}, "accepted": ingestor.accepted, "rejected": ingestor.rejected}
 
 
@@ -128,17 +128,17 @@ def ports(user: User = Depends(require("devices.manage"))):
 def serial_start(data: schemas.SerialStart, user: User = Depends(require("devices.manage")),
                  db: Session = Depends(get_db)):
     try:
-        serial_service.start(data.port, data.baud)
+        serial_service.connect(data.port, data.baud)
     except (serial.SerialException, OSError, ValueError) as exc:
         raise HTTPException(400, f"Could not open {data.port}: {exc}") from exc
     audit(db, user, "serial.started", f"{data.port}@{data.baud}")
-    return serial_service.state
+    return serial_service.legacy_state
 
 
 @router.post("/system/serial/stop")
 def serial_stop(user: User = Depends(require("devices.manage"))):
-    serial_service.stop()
-    return serial_service.state
+    serial_service.disconnect()
+    return serial_service.legacy_state
 
 
 def _read(path: str) -> str | None:
