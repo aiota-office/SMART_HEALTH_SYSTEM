@@ -23,3 +23,23 @@ Status key: ✅ done in software · 🟡 partly done · ⬜ not started · 🔌 
 4. Source a properly licensed anatomy GLB (or commission one) and record it in `docs/ASSET_LICENSES.md`.
 5. Add Hindi and Kannada translations (`frontend/src/app/i18n.ts`) and translate experiment content.
 6. Optional: ESP32 OTA with signed images; browser end-to-end tests (Playwright); voice interaction.
+
+## In progress — realistic BodyParts3D model (user-approved 2026-12-14)
+
+The user chose BodyParts3D (CC BY 4.0, DBCLS) and wants the body to "appear clearly". Approved download:
+`partof_BP3D_4.0_obj_99.zip` (62 MB), `partof_parts_list_e.txt`, `partof_element_parts.txt`, `coordinate_system.png`
+from https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/ into the session scratch folder (not the repo).
+`partof_element_parts.txt` maps compound organs (skin FMA7163, heart FMA7088, brain FMA50801, cerebellum FMA67944,
+brainstem FMA79876, spinal cord FMA7647, trachea FMA7394, aorta FMA3734, skeletal system FMA23881, lungs, eyeballs,
+muscles…) to element meshes `FJxxxx.obj` (column 3).
+
+Remaining steps:
+1. Unzip; confirm units/axes from `coordinate_system.png` and the OBJ bounds (likely millimetres, z up).
+2. Python (trimesh + fast-simplification): merge the elements of each organ group, decimate, scale to metres, y up,
+   centre to match `ProceduralBody` (feet ≈ −0.97 m, crown ≈ 0.88 m, facing +z, person's left = +x), name nodes with
+   the organ prefixes in `frontend/public/models/README.md` (heart, brain, eyes, lungs, muscles, skin, circulatory,
+   respiratory, nervous, skeletal), export one GLB ≤ ~15 MB to `frontend/public/models/anatomy.glb`.
+3. For clarity: skin semi-transparent but clearly visible, distinct organ colours, good lighting; make the GLB the
+   default when present (toggle already exists), keep source markers/labels working on it.
+4. Add the attribution "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0
+   International" in the app (anatomy page) and `docs/ASSET_LICENSES.md`; test in browser; commit.
