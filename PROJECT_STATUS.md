@@ -1,4 +1,4 @@
-# Project status — v0.3.0 (2026-12-15)
+# Project status — v0.4.0 (2026-12-24)
 
 ✅ implemented and tested in software · 🟡 partial · ⬜ not done · 🔌 needs physical hardware to validate
 
@@ -6,7 +6,7 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend (pytest) | `pytest backend/tests` | **76 passed** (incl. 24 hardware tests with mock serial sources) |
+| Backend (pytest) | `pytest backend/tests` | **106 passed** (incl. 54 hardware tests with mock serial sources and exact board formats) |
 | Frontend type check | `npx tsc --noEmit` (strict) | **passed** |
 | Frontend unit (Vitest) | `npx vitest run` | **23 passed** (signal utilities, anatomy sources) |
 | Frontend production build | `npx vite build` | **passed** |
@@ -57,7 +57,8 @@ Only the user's own MLX90614 firmware has run on a physical board so far; the pr
 | 14 experiments (all 24 sections), firmware copy/download | ✅ | content to be reviewed by faculty |
 | Compliance tracker | ✅ | 19 items |
 | MLX90614 USB serial integration (adapter registry, reconnect, stale detection, history, Temperature Lab) | ✅ | **tested with the physical sensor** |
-| Other sensors (MAX30102, GSR, ECG, EMG, BioAmp, MR60BHA2) | 🔌 | adapters registered as planned; readings rejected until implemented |
+| ESP32 boards: SEN0213 ECG, Grove EMG, Grove GSR, BioAmp EXG (USB or Bluetooth serial) | ✅ 🔌 | adapters, commands and Biosignal Lab tested with exact firmware lines and a mock board; **not yet tested with the physical boards** (COM16–19 unreachable on 2026-12-24) |
+| MAX30102, MR60BHA2 | 🔌 | adapters registered as planned; readings rejected until implemented |
 | Device management, serial + MQTT acquisition | ✅ 🔌 | MQTT with real ESP32 untested |
 | Calibration center | ✅ 🔌 | no sensor calibrated yet |
 | Recording, playback, compare, delete, storage | ✅ | |

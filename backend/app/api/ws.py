@@ -16,6 +16,8 @@ from ..services.stream import TICK, SimStream
 from ..simulation.generators import CHANNELS
 
 router = APIRouter()
+# Channels that only hardware produces (no simulator equivalent).
+HARDWARE_CHANNELS = {"EMG_RMS"}
 
 
 @router.websocket("/ws/live")
@@ -92,7 +94,7 @@ async def live(ws: WebSocket):
                 continue
             action = msg.get("action")
             if action == "subscribe":
-                stream.channels = [c for c in msg.get("channels", []) if c in CHANNELS][:6]
+                stream.channels = [c for c in msg.get("channels", []) if c in CHANNELS or c in HARDWARE_CHANNELS][:6]
             elif action == "mode" and msg.get("mode") in ("simulation", "hardware"):
                 await stop_recording()  # a recording never mixes real and simulated data
                 state["mode"] = msg["mode"]

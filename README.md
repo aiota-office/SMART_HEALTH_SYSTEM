@@ -49,6 +49,13 @@ Open http://localhost:5173/lab/temperature, switch to **Hardware**, choose the A
 press **Connect**. Close the Arduino IDE Serial Monitor first. Details, the Docker serial bridge and accepted message
 formats are in [docs/hardware/mlx90614-usb.md](docs/hardware/mlx90614-usb.md).
 
+## ESP32 biosignal boards (ECG, EMG, GSR, BioAmp EXG)
+
+With the same two servers running, open http://localhost:5173/lab/biosignals, switch to **Hardware**, connect the
+board's outgoing Bluetooth COM port (or USB) at 115200, then press **Start**. For the BioAmp, choose ECG, EEG, EMG
+or EOG first. Never attach electrodes while a USB cable is connected. See
+[docs/hardware/esp32-boards.md](docs/hardware/esp32-boards.md).
+
 ## Tests
 
 ```powershell

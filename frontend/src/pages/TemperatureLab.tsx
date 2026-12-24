@@ -1,12 +1,13 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Download, FileText, Maximize, Minimize, Plus, ShieldAlert, Terminal, Thermometer, Trash2 } from "lucide-react";
+import { Download, FileText, Maximize, Minimize, Plus, ShieldAlert, Thermometer, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LineChart } from "../charts/LineChart";
 import { Waveform } from "../charts/Waveform";
 import { HardwarePanel } from "../components/HardwarePanel";
+import { RawSerialViewer } from "../components/RawSerialViewer";
 import { ModeBadge, ModeSwitch, RecordingControls, useNow } from "../components/live";
-import { Badge, Button, Card, Input, Note, PageHeader, Select, Toggle } from "../components/ui";
+import { Badge, Button, Card, Input, Note, PageHeader, Select } from "../components/ui";
 import { api, download, patch } from "../services/api";
 import { useLive } from "../stores/live";
 import { toast } from "../stores/toast";
@@ -14,7 +15,6 @@ import type { Calibration } from "../types";
 import { fmt } from "../utils/measure";
 
 const STALE_MS = 5000;
-interface RawLine { at: string; kind: "reading" | "frame" | "text" | "invalid"; text: string; detail: string }
 interface HistoryPoint { t: string; mode: string; device_uid: string; surface_c: number; ambient_c: number; stable: boolean }
 interface ObsRow { time: string; site: string; surface: number; ambient: number; stable: boolean }
 
@@ -27,25 +27,6 @@ function Metric({ label, value, unit, hint, tone }: { label: string; value: stri
       </p>
       {hint && <p className="mt-0.5 text-[11px] text-mute">{hint}</p>}
     </div>
-  );
-}
-
-function RawViewer() {
-  const [paused, setPaused] = useState(false);
-  const raw = useQuery({ queryKey: ["hardware-raw"], queryFn: () => api<RawLine[]>("/hardware/raw?limit=60"), refetchInterval: paused ? false : 1500 });
-  const color = { reading: "text-emerald", frame: "text-accent", text: "text-mute", invalid: "text-danger" };
-  return (
-    <Card title="Raw serial messages" icon={Terminal} actions={<Toggle checked={paused} onChange={setPaused} label="Pause" />}>
-      <div className="h-56 overflow-y-auto rounded-xl bg-black/40 p-2 font-mono text-[11px] leading-5" aria-live="off">
-        {raw.data?.length ? raw.data.map((l, i) => (
-          <div key={`${l.at}-${i}`} className={color[l.kind]}>
-            <span className="text-slate-500">{new Date(l.at).toLocaleTimeString()} [{l.kind}]</span> {l.text}
-            {l.detail && <span className="text-warn"> ← {l.detail}</span>}
-          </div>
-        )) : <p className="text-mute">No serial lines received yet.</p>}
-      </div>
-      <p className="mt-1 text-xs text-mute">Green: valid reading · grey: text (start-up messages) · red: rejected line with the reason.</p>
-    </Card>
   );
 }
 
@@ -158,7 +139,7 @@ export default function TemperatureLab() {
               </>
             ) : <p className="text-sm text-mute">No stored sensor readings in this period. History fills as soon as a USB device sends data.</p>}
           </Card>
-          <RawViewer />
+          <RawSerialViewer />
         </div>
         <div className="space-y-4">
           <HardwarePanel compact />

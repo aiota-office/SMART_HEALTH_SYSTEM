@@ -10,7 +10,7 @@ const en = {
     experiments: "Biomedical Experiments", anatomy: "3D Human Anatomy", simulation: "Virtual Simulation Lab",
     faults: "Fault Simulation Lab", assistant: "AI Lab Assistant", learning: "Student Learning Portal",
     quizzes: "Assessments and Quizzes", achievements: "Achievements", devices: "IoT Devices", twin: "Hardware Digital Twin",
-    calibration: "Calibration Center", temperature: "Temperature Lab (MLX90614)", recordings: "Recording and Playback", reports: "Experiment Reports",
+    calibration: "Calibration Center", temperature: "Temperature Lab (MLX90614)", biosignals: "Biosignal Lab (ESP32)", recordings: "Recording and Playback", reports: "Experiment Reports",
     compliance: "Specification Compliance", faculty: "Faculty Dashboard", admin: "Administration", docs: "Documentation",
     settings: "Settings",
   },

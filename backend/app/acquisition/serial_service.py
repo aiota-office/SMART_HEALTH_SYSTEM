@@ -31,6 +31,7 @@ from .ingest import ingestor
 
 log = logging.getLogger("aiota.serial")
 MOCK_PORT = "MOCK"
+MOCK_EXG_PORT = "MOCK-EXG"
 ARDUINO_VIDS = {0x2341, 0x2A03, 0x1A86, 0x0403, 0x10C4}  # Arduino, clones (CH340, FTDI, CP210x)
 
 
@@ -57,6 +58,9 @@ class MockSerial:
                    "variation_c": round(round(hi, 2) - round(lo, 2), 2), "stable": True, "warmed_up": self.n > 5, "samples": 20}
         return (json.dumps(reading) + "\r\n").encode()
 
+    def write(self, data: bytes) -> int:
+        return len(data)  # the mock ignores commands
+
     def close(self) -> None:
         self.closed = True
 
@@ -67,10 +71,101 @@ class MockSerial:
         self.close()
 
 
+class MockEXGSerial:
+    """Imitates the BioAmp EXG ESP32 board: answers mode/START/STOP and streams 100 ms frames. Labelled simulation."""
+
+    RATES = {"ECG": 500, "EEG": 250, "EMG": 1000, "EOG": 250}
+
+    def __init__(self):
+        self.mode, self.running, self.seq, self.t = "NONE", False, 0, 0
+        self.pending = [self._reply("status", "BOOT")]
+        self.lock = threading.Lock()
+
+    def _reply(self, kind: str, msg: str) -> bytes:
+        obj = {"type": kind, "device_id": "SH-EXG-MOCK", "message": msg, "mode": self.mode, "running": self.running,
+               "sample_rate_hz": self.RATES.get(self.mode, 0), "gpio": 34, "adc_bits": 12, "bluetooth_ready": False,
+               "bluetooth_connected": False, "sampler_ready": True}
+        return (json.dumps(obj, separators=(",", ":")) + "\n").encode()
+
+    def write(self, data: bytes) -> int:
+        cmd = data.decode(errors="replace").strip().upper()
+        with self.lock:
+            if cmd in self.RATES:
+                self.mode, self.running = cmd, False
+                self.pending.append(self._reply("ack", "MODE_SELECTED_SEND_START"))
+            elif cmd == "START":
+                if self.mode == "NONE":
+                    self.pending.append(self._reply("error", "SELECT_MODE_FIRST"))
+                else:
+                    self.running = True
+                    self.pending.append(self._reply("ack", "STARTED"))
+            elif cmd == "STOP":
+                self.running = False
+                self.pending.append(self._reply("ack", "STOPPED"))
+            else:
+                self.pending.append(self._reply("status" if cmd == "STATUS" else "help" if cmd == "HELP" else "error",
+                                                cmd if cmd in ("STATUS", "HELP") else "UNKNOWN_COMMAND"))
+        return len(data)
+
+    def readline(self) -> bytes:
+        with self.lock:
+            if self.pending:
+                return self.pending.pop(0)
+            running, mode = self.running, self.mode
+        time.sleep(0.1)
+        if not running:
+            return b""
+        rate = self.RATES[mode]
+        n = rate // 10
+        freq = {"ECG": 1.2, "EEG": 10.0, "EMG": 80.0, "EOG": 0.3}[mode]
+        samples = []
+        for i in range(n):
+            x = (self.t + i) / rate
+            v = 2048 + 300 * math.sin(2 * math.pi * freq * x) + 40 * math.sin(2 * math.pi * 50 * x)
+            samples.append(int(min(4094, max(6, v))))
+        self.t += n
+        self.seq += 1
+        obj = {"type": "measurement", "device_id": "SH-EXG-MOCK", "mode": mode, "sequence": self.seq, "timestamp_us": self.t * 1000000 // rate,
+               "sample_rate_hz": rate, "sample_count": n, "adc_min": min(samples), "adc_max": max(samples),
+               "adc_p2p": max(samples) - min(samples), "rail_samples": 0, "gpio": 34, "zero_samples": 0, "span_us": (n - 1) * 1000000 // rate,
+               "missed_samples_est": 0, "queue_drops": 0, "calibration": "UNVALIDATED", "clinical_use": False, "samples": samples}
+        return (json.dumps(obj, separators=(",", ":")) + "\n").encode()
+
+    def close(self) -> None:
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+def _device_state(obj: dict) -> bool | None:
+    """Whether the board says it is streaming, from its status/ack messages (None if it does not say)."""
+    if isinstance(obj.get("running"), bool):
+        return obj["running"]
+    for key in ("state", "mode"):
+        if obj.get(key) == "STREAMING":
+            return True
+        if obj.get(key) == "IDLE":
+            return False
+    if obj.get("message") in ("STARTED", "ALREADY_RUNNING") or obj.get("event") == "STARTED":
+        return True
+    if obj.get("message") in ("STOPPED", "BT_DISCONNECTED_STOPPED", "MODE_SELECTED_SEND_START") or obj.get("event") in ("STOPPED", "COUNTERS_RESET", "READY"):
+        return False
+    if obj.get("type") == "ack" and obj.get("command") in ("START", "STOP"):
+        return obj["command"] == "START"
+    return None
+
+
 def _open_real(port: str, baud: int):
     if port == MOCK_PORT:
         return MockSerial()
-    return serial.Serial(port, baud, timeout=1)
+    if port == MOCK_EXG_PORT:
+        return MockEXGSerial()
+    # write_timeout: a Bluetooth port whose board is off accepts the open but never the write.
+    return serial.Serial(port, baud, timeout=1, write_timeout=2)
 
 
 class SerialManager:
@@ -91,12 +186,18 @@ class SerialManager:
         self._last_valid_mono: float | None = None
         self._was_stale: bool | None = None
         self._block: dict[str, str] = {}
+        self._link = None
+        self._write_lock = threading.Lock()
+        self.link: str | None = None  # usb | bluetooth | mock
+        self.remote_device_id: str | None = None
+        self.device_running: bool | None = None
+        self.device_message: dict | None = None
         self.stats = self._empty_stats()
 
     @staticmethod
     def _empty_stats() -> dict:
         return {"lines": 0, "readings": 0, "frames": 0, "text_lines": 0, "errors": 0, "reconnects": 0,
-                "last_received_at": None, "last_reading_at": None, "connected_at": None}
+                "last_received_at": None, "last_reading_at": None, "connected_at": None, "device_messages": 0, "commands_sent": 0}
 
     # ------------------------------------------------------------------ discovery
     @staticmethod
@@ -108,12 +209,25 @@ class SerialManager:
         if get_settings().mock_serial:
             out.append({"port": MOCK_PORT, "description": "Simulated MLX90614 test device (not a real sensor)",
                         "manufacturer": "AIOTA", "vid": None, "pid": None, "likely_arduino": False})
+            out.append({"port": MOCK_EXG_PORT, "description": "Simulated BioAmp EXG ESP32 test device (not a real sensor)",
+                        "manufacturer": "AIOTA", "vid": None, "pid": None, "likely_arduino": False})
         return out
+
+    @staticmethod
+    def _link_kind(port: str) -> str:
+        if port in (MOCK_PORT, MOCK_EXG_PORT):
+            return "mock"
+        try:
+            info = next((p for p in list_ports.comports() if p.device == port), None)
+        except OSError:
+            info = None
+        text = f"{getattr(info, 'description', '')} {getattr(info, 'hwid', '')}".lower()
+        return "bluetooth" if "bluetooth" in text or "bthenum" in text else "usb"
 
     # ------------------------------------------------------------------ status
     @property
     def mode(self) -> str:
-        return "simulation" if self.port == MOCK_PORT else "hardware"
+        return "simulation" if self.port in (MOCK_PORT, MOCK_EXG_PORT) else "hardware"
 
     def is_stale(self) -> bool:
         if self.state != "connected":
@@ -126,9 +240,15 @@ class SerialManager:
 
     def status(self) -> dict:
         age = None if self._last_valid_mono is None else round(self._clock() - self._last_valid_mono, 1)
-        return {"state": self.state, "transport": "usb", "port": self.port, "baud": self.baud, "device_uid": self.device_uid,
+        return {"state": self.state, "transport": "usb", "link": self.link, "port": self.port, "baud": self.baud, "device_uid": self.device_uid,
                 "sensor": self.sensor, "mode": self.mode if self.port else None, "stale": self.is_stale(),
-                "seconds_since_reading": age, "error": self.error, **self.stats}
+                "seconds_since_reading": age, "error": self.error, "remote_device_id": self.remote_device_id,
+                "device_running": self.device_running, "device_message": self.device_message,
+                "commands": self.allowed_commands(), **self.stats}
+
+    def allowed_commands(self) -> list[str]:
+        adapter = adapters.find(self.sensor) if self.sensor else None
+        return list(adapter.commands) if adapter else list(adapters.ALL_COMMANDS)
 
     def _publish_status(self) -> None:
         hub.publish_threadsafe({"type": "hardware_status", "status": self.status()})
@@ -170,12 +290,30 @@ class SerialManager:
                 return self._invalid(text, f"Invalid or incomplete JSON: {exc.msg}")
             if not isinstance(obj, dict):
                 return self._invalid(text, "JSON is not an object")
-            adapter = adapters.find(obj.get("sensor"))
-            if adapter is None:
-                return self._invalid(text, f"Unknown sensor {obj.get('sensor')!r}")
-            if adapter.model is None:
-                return self._invalid(text, f"{adapter.sensor} adapter is planned but not implemented")
-            return self._accept(adapter, obj, text)
+            adapter = adapters.find_for(obj)
+            if isinstance(obj.get("device_id"), str):
+                self.remote_device_id = obj["device_id"][:64]
+            running = _device_state(obj)
+            if obj.get("type") == "measurement" and adapter is not None:
+                running = True
+            if running is not None and running != self.device_running:
+                self.device_running = running
+                self._publish_status()
+            if adapter is not None and adapter.is_reading(obj):
+                if adapter.model is None:
+                    return self._invalid(text, f"{adapter.sensor} adapter is planned but not implemented")
+                return self._accept(adapter, obj, text)
+            if obj.get("type") == "measurement" or (adapter is None and not ({"type", "error", "commands", "message"} & obj.keys())):
+                return self._invalid(text, f"Unknown sensor {obj.get('sensor') or obj.get('device_id')!r}")
+            # Boot, status, ack, help and error messages from the board: logged, not readings.
+            if adapter is not None and self.sensor != adapter.sensor:
+                self.sensor = adapter.sensor
+            self.stats["device_messages"] += 1
+            self.device_message = {k: obj[k] for k in ("type", "message", "event", "state", "command", "error", "result", "mode") if k in obj}
+            error = obj.get("type") == "error" or "error" in obj or obj.get("ok") is False
+            self._log("message", text, "device reported an error" if error else "")
+            self._publish_status()
+            return "message"
         if text.startswith("$"):
             try:
                 frame = protocol.parse_frame(text)
@@ -230,8 +368,8 @@ class SerialManager:
     def _ensure_device(self) -> None:
         with SessionLocal() as db:
             if not db.scalar(select(Device.id).where(Device.device_uid == self.device_uid)):
-                name = "Simulated USB test device" if self.port == MOCK_PORT else f"USB serial node ({self.port})"
-                db.add(Device(device_uid=self.device_uid, name=name, controller="Simulated" if self.port == MOCK_PORT else "ATmega2560",
+                name = "Simulated USB test device" if self.mode == "simulation" else f"Serial node ({self.port})"
+                db.add(Device(device_uid=self.device_uid, name=name, controller="Simulated" if self.mode == "simulation" else "ATmega2560",
                               connection="serial", group_name="USB", capabilities=[]))
                 db.commit()
 
@@ -240,8 +378,10 @@ class SerialManager:
         self.disconnect()
         link = self._opener(port, baud)  # raises SerialException / OSError
         self.port, self.baud = port, baud
+        self.link = self._link_kind(port)
         self.device_uid = "usb-" + re.sub(r"[^a-z0-9]+", "-", port.lower()).strip("-")
         self.error, self.sensor, self._last_valid_mono, self._was_stale, self._block = None, None, None, None, {}
+        self.remote_device_id = self.device_running = self.device_message = None
         self.stats = self._empty_stats()
         self.stats["connected_at"] = _now_iso()
         self._ensure_device()
@@ -255,17 +395,24 @@ class SerialManager:
         while not self.stop_flag.is_set():
             try:
                 with link:
+                    self._link = link
                     if self.state != "connected":
                         self._set_state("connected")
+                    last_push = 0.0
                     while not self.stop_flag.is_set():
                         raw = link.readline()
                         if raw:
                             self.process_line(raw.decode("utf-8", errors="replace"))
                         self.check_stale()
+                        if self._clock() - last_push >= 2.0:  # keep counters on screen current
+                            last_push = self._clock()
+                            self._publish_status()
                         readings.history.flush_if_due()
             except (serial.SerialException, OSError) as exc:
                 self.error = str(exc)
                 log.warning("Serial link lost on %s: %s", self.port, exc)
+            finally:
+                self._link = None
             if self.stop_flag.is_set():
                 break
             self.stats["reconnects"] += 1
@@ -278,7 +425,31 @@ class SerialManager:
                     self.error = str(exc)
         readings.history.flush()
 
+    def send_command(self, command: str) -> dict:
+        """Sends one whitelisted command line (e.g. START, STOP, EEG) to the connected board."""
+        cmd = command.strip().upper()
+        adapter = adapters.find(self.sensor) if self.sensor else None
+        if adapter is not None and not adapter.commands:
+            raise ValueError(f"{adapter.sensor} does not accept commands")
+        if cmd not in self.allowed_commands():
+            raise ValueError(f"Command {cmd!r} is not allowed for this device")
+        link = self._link
+        if self.state != "connected" or link is None or not hasattr(link, "write"):
+            raise RuntimeError("No device is connected")
+        with self._write_lock:
+            link.write((cmd + "\n").encode("ascii"))
+            if hasattr(link, "flush"):
+                link.flush()
+        self.stats["commands_sent"] += 1
+        self._log("command", cmd)
+        return self.status()
+
     def disconnect(self) -> dict:
+        if self.device_running and self._link is not None:
+            try:  # leave the board idle, like the bench plot scripts do on exit
+                self.send_command("STOP")
+            except (ValueError, RuntimeError, serial.SerialException, OSError):
+                pass
         self.stop_flag.set()
         if self.thread:
             self.thread.join(timeout=3)

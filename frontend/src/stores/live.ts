@@ -30,6 +30,7 @@ export interface RecordingState {
 export interface HardwareStatus {
   state: "connected" | "reconnecting" | "disconnected";
   transport: "usb" | "mqtt";
+  link?: "usb" | "bluetooth" | "mock" | null;
   port: string | null;
   baud: number | null;
   device_uid: string | null;
@@ -47,6 +48,12 @@ export interface HardwareStatus {
   last_received_at: string | null;
   last_reading_at: string | null;
   connected_at: string | null;
+  remote_device_id?: string | null;
+  device_running?: boolean | null;
+  device_message?: Record<string, string | boolean> | null;
+  commands?: string[];
+  device_messages?: number;
+  commands_sent?: number;
 }
 
 export interface SensorReading {

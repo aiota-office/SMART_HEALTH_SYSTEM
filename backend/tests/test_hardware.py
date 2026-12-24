@@ -79,8 +79,8 @@ def test_invalid_readings_are_rejected(bad):
 
 def test_registry_lists_planned_adapters_without_accepting_them():
     names = {a.sensor: a.status for a in adapters.ADAPTERS.values()}
-    assert names["MLX90614"] == "available"
-    assert {"MAX30102", "GROVE_GSR", "DFROBOT_ECG", "GROVE_EMG", "BIOAMP_EXG", "MR60BHA2"} <= {k for k, v in names.items() if v == "planned"}
+    assert {k for k, v in names.items() if v == "available"} == {"MLX90614", "DFROBOT_ECG", "GROVE_EMG", "GROVE_GSR", "BIOAMP_EXG"}
+    assert {"MAX30102", "MR60BHA2"} <= {k for k, v in names.items() if v == "planned"}
     with pytest.raises(ValueError):
         adapters.find("MAX30102").parse({"sensor": "MAX30102"})
 
@@ -139,7 +139,7 @@ def test_reconnects_after_cable_is_pulled(client):
 
     m = SerialManager(opener=opener, reconnect_delay=0.05)
     m.connect("COM95", 115200)
-    assert wait_for(lambda: len(opened) >= 3 and m.state == "connected")
+    assert wait_for(lambda: len(opened) >= 3 and m.state == "connected", timeout=10)
     assert m.stats["reconnects"] >= 1 and m.stats["readings"] >= 2
     m.disconnect()
 

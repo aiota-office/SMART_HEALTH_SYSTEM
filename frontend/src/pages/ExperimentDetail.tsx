@@ -108,6 +108,7 @@ export default function ExperimentDetail() {
               <Link className="text-accent underline" to={`/oscilloscope?channel=${e.channel}`}>Open in oscilloscope</Link>
               <Link className="text-accent underline" to="/analytics">Analyse a recording</Link>
               {e.code === "bt" && <Link className="font-medium text-accent underline" to="/lab/temperature">Open the live MLX90614 dashboard</Link>}
+              {["ecg", "eeg", "emg", "eog", "gsr"].includes(e.code) && <Link className="font-medium text-accent underline" to="/lab/biosignals">Open the live ESP32 board lab</Link>}
             </div>
           </Card>
           <Section id="theory" title="Theory and measurement principle" icon={BookOpen}>

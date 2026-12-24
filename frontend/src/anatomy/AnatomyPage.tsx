@@ -129,6 +129,7 @@ function SourcePanel({ source, onClose }: { source: SourceInfo; onClose: () => v
         </div>
         <div className="flex flex-wrap gap-2">
           {source.page && <Link to={source.page} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open live temperature experiment</Link>}
+          {source.lab && <Link to={source.lab} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open live hardware lab</Link>}
           <Link to={`/experiments/${source.experiment}`} className={source.page ? "inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm" : "inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]"}>Experiment guide</Link>
           <Link to={`/oscilloscope?channel=${source.channel}`} className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm">Oscilloscope</Link>
         </div>

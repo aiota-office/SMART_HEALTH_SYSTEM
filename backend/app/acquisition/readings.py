@@ -71,6 +71,7 @@ class HistoryWriter:
 
 history = HistoryWriter()
 _seq = {"n": 0}
+_last_stored: dict[tuple[str, str], float] = {}
 
 
 def accept(adapter: SensorAdapter, reading: BaseModel, *, device_id: str, mode: str) -> list[dict]:
@@ -80,6 +81,11 @@ def accept(adapter: SensorAdapter, reading: BaseModel, *, device_id: str, mode: 
     messages = adapter.messages(reading, device_id=device_id, mode=mode, received_at=received_at, seq=_seq["n"])
     for m in messages:
         hub.publish_threadsafe(m)
+    key = (device_id, adapter.sensor)
+    now = time.monotonic()
+    if adapter.history_every_s and now - _last_stored.get(key, -1e9) < adapter.history_every_s:
+        return messages  # live only; full-rate samples are kept by session recordings
+    _last_stored[key] = now
     history.add(SensorReading(device_uid=device_id, sensor=adapter.sensor, mode=mode, received_at=received_at,
                               data=reading.model_dump()), device_id, adapter)
     return messages

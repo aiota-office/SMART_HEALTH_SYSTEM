@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0 — 2026-12-24 — ESP32 biosignal boards
+
+- Adapters for the SMART HEALTH IoT ESP32 boards. Each line is validated against the firmware's exact JSON format:
+  - DFRobot SEN0213 ECG (SH-ECG-001);
+  - Grove EMG (SH-EMG-001);
+  - Grove GSR (SH-GSR-001);
+  - BioAmp EXG Pill (SH-EXG-001), in ECG, EEG, EMG and EOG modes.
+- Serial manager:
+  - board identification by `sensor` or `device_id`;
+  - board messages (boot/status/ack) logged without counting as errors, and streaming state tracked;
+  - whitelisted command sending (START/STOP/mode), with STOP sent on disconnect;
+  - link type (USB, Bluetooth or mock) shown in the header;
+  - a 2 s write timeout for unreachable Bluetooth boards.
+- New Biosignal Lab page (`/lab/biosignals`): board control, live raw-ADC waveforms, board-reported values, raw
+  serial viewer, recording, and a safety warning when connected by USB cable.
+- `EMG_RMS` hardware-only live channel. Waveform boards store history at most once per second.
+- Development mock `MOCK-EXG` board. The board firmware and plot scripts are copied to `firmware/esp32_boards/`.
+
 ## 0.3.0 — 2026-12-15 — Physical sensor integration, phase 1
 
 - Real MLX90614 integration over USB serial, tested with the physical sensor: port discovery, manual port and

@@ -48,6 +48,8 @@ class SimStream:
         if p.comm_lost:
             return messages
         for ch in self.channels:
+            if ch not in CHANNELS:
+                continue  # hardware-only channel
             fs, unit, scale = CHANNELS[ch]
             exact = fs * dt + self.carry[ch]
             count = int(exact)

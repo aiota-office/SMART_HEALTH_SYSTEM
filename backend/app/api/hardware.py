@@ -51,6 +51,20 @@ def disconnect(user: User = Depends(require("hardware.connect")), db: Session = 
     return result
 
 
+@router.post("/command")
+def command(data: schemas.HardwareCommand, user: User = Depends(require("hardware.connect")), db: Session = Depends(get_db)):
+    try:
+        result = serial_service.send_command(data.command)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except serial.SerialTimeoutException as exc:
+        raise HTTPException(504, "The board did not accept the command — is it powered on and in Bluetooth range?") from exc
+    except (RuntimeError, serial.SerialException, OSError) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    audit(db, user, "hardware.command", f"{data.command} -> {result.get('port')}")
+    return result
+
+
 @router.get("/raw")
 def raw(limit: int = 100, user: User = Depends(current_user)):
     items = list(serial_service.raw)[-min(max(limit, 1), 300):]

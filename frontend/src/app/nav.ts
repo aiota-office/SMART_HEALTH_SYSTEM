@@ -1,7 +1,7 @@
 import {
   Activity, Award, BookOpen, Bot, Boxes, BrainCircuit, ClipboardCheck, Cpu, FileText, FlaskConical, Gauge, GraduationCap,
   HeartPulse, LayoutDashboard, LifeBuoy, ListChecks, Network, Settings, ShieldCheck, SlidersHorizontal, TriangleAlert,
-  Thermometer, Users, Video, Waves, type LucideIcon,
+  Thermometer, Users, Video, Waves, Zap, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -39,6 +39,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: "lab",
     items: [
       { key: "temperature", path: "/lab/temperature", icon: Thermometer },
+      { key: "biosignals", path: "/lab/biosignals", icon: Zap },
       { key: "devices", path: "/devices", icon: Cpu },
       { key: "twin", path: "/twin", icon: Network },
       { key: "calibration", path: "/calibration", icon: Gauge },

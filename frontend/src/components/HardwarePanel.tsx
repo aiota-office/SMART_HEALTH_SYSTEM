@@ -50,7 +50,7 @@ export function HardwarePanel({ compact }: { compact?: boolean }) {
   const connected = !!hw && hw.state !== "disconnected";
 
   return (
-    <Card title="Hardware connection (USB serial)" icon={Usb} actions={hardwareBadge(hw)}>
+    <Card title={`Hardware connection (${hw?.link === "bluetooth" ? "Bluetooth" : hw?.link === "mock" ? "mock" : "USB"} serial)`} icon={Usb} actions={hardwareBadge(hw)}>
       {allowed ? (
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-48 flex-1 text-xs text-mute">COM port

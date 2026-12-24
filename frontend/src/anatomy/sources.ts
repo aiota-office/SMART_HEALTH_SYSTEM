@@ -45,6 +45,8 @@ export interface SourceInfo {
   page?: string;
   /** Where the hotspot dot sits on the body (defaults to the first placement). */
   dot?: V3;
+  /** Live hardware lab for this source (button in the info panel). */
+  lab?: string;
 }
 
 const FRONT: V3 = [0, 0, 1];
@@ -64,7 +66,7 @@ export const SOURCES: SourceInfo[] = [
     steps: ["Clean the skin and use fresh gel electrodes.", "Place RA below the right clavicle, LA below the left clavicle and the reference on the lower right abdomen.", "Keep leads short and still; sit relaxed."],
     hardware: "DFRobot Gravity analog ECG or BioAmp EXG Pill (procured)", status: "procured",
     signal: "About 1 mV peak (R wave); useful band 0.5–40 Hz; simulated at 250 samples/s.",
-    experiment: "ecg", channel: "ECG", window: 5,
+    experiment: "ecg", channel: "ECG", window: 5, lab: "/lab/biosignals",
     camera: { target: [0, 0.38, 0], offset: [0.5, 0.15, 1.6] },
   },
   {
@@ -81,7 +83,7 @@ export const SOURCES: SourceInfo[] = [
     steps: ["Clean forehead skin; use a headband to hold the electrodes.", "Place two electrodes on the forehead and the reference behind the ear.", "Sit still with relaxed jaw; compare eyes open and eyes closed."],
     hardware: "BioAmp EXG Pill, single channel (procured)", status: "procured",
     signal: "10–100 µV; bands 0.5–45 Hz; simulated at 250 samples/s.",
-    experiment: "eeg", channel: "EEG", window: 4,
+    experiment: "eeg", channel: "EEG", window: 4, lab: "/lab/biosignals",
     camera: { target: [0, 0.76, 0], offset: [0.45, 0.12, 0.7] },
     note: "One channel cannot show which brain region is active; the whole brain is highlighted only to show the organ.",
   },
@@ -99,7 +101,7 @@ export const SOURCES: SourceInfo[] = [
     steps: ["Place two electrodes 2–3 cm apart along the forearm muscle.", "Put the reference on the bony elbow.", "Alternate 2 s gripping and 2 s rest."],
     hardware: "Seeed Grove EMG Detector or BioAmp EXG Pill (procured)", status: "procured",
     signal: "Up to a few mV, broadband 20–450 Hz; simulated at 500 samples/s.",
-    experiment: "emg", channel: "EMG", window: 6,
+    experiment: "emg", channel: "EMG", window: 6, lab: "/lab/biosignals",
     camera: { target: [0.27, 0.18, 0], offset: [0.55, 0.1, 0.7] },
   },
   {
@@ -116,7 +118,7 @@ export const SOURCES: SourceInfo[] = [
     steps: ["Place electrodes at the outer corners of both eyes (horizontal EOG).", "Reference on the forehead.", "Look left and right at targets; blink on cue."],
     hardware: "BioAmp EXG Pill (procured)", status: "procured",
     signal: "50–3500 µV; 0.5–4.5 Hz band per the client requirement; simulated at 100 samples/s.",
-    experiment: "eog", channel: "EOG", window: 8,
+    experiment: "eog", channel: "EOG", window: 8, lab: "/lab/biosignals",
     camera: { target: [0, 0.76, 0], offset: [0.25, 0.05, 0.6] },
   },
   {
@@ -169,7 +171,7 @@ export const SOURCES: SourceInfo[] = [
     steps: ["Strap the two electrodes on the index and middle fingers.", "Wait two minutes for a stable baseline.", "Note the response to a stimulus (a sound, a question)."],
     hardware: "Seeed Grove GSR (procured)", status: "procured",
     signal: "About 1–20 µS; slow changes below 1 Hz; simulated at 10 samples/s.",
-    experiment: "gsr", channel: "GSR", window: 30,
+    experiment: "gsr", channel: "GSR", window: 30, lab: "/lab/biosignals",
     camera: { target: [-0.3, -0.1, 0], offset: [-0.5, 0.15, 0.7] },
   },
   {
