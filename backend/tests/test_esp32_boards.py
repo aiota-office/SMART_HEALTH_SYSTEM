@@ -260,3 +260,76 @@ def test_unreachable_bluetooth_board_times_out_cleanly(client, auth):
     finally:
         serial_service.disconnect()
         serial_service._opener = original
+
+
+# ------------------------------------------------------------------ port labelling and Wi-Fi
+class _Port:
+    def __init__(self, device, description, hwid, vid=None):
+        self.device, self.description, self.hwid, self.vid, self.pid, self.manufacturer = device, description, hwid, vid, None, ""
+
+
+def test_ports_are_classified(monkeypatch):
+    from app.acquisition import ports
+
+    monkeypatch.setattr(ports, "bluetooth_names", lambda: {"383e516f7152": "SH-EXG-001"})
+    usb = ports.describe(_Port("COM3", "Silicon Labs CP210x USB to UART Bridge (COM3)", "USB VID:PID=10C4:EA60", vid=0x10C4))
+    out = ports.describe(_Port("COM16", "Standard Serial over Bluetooth link (COM16)",
+                               r"BTHENUM\{00001101-0000-1000-8000-00805F9B34FB}_LOCALMFG&005D\7&7047859&0&383E516F7152_C00000000"))
+    inc = ports.describe(_Port("COM17", "Standard Serial over Bluetooth link (COM17)",
+                               r"BTHENUM\{00001101-0000-1000-8000-00805F9B34FB}_LOCALMFG&0000\7&7047859&0&000000000000_00000006"))
+    assert (usb["kind"], usb["recommended"]) == ("usb", True)
+    assert (out["kind"], out["board_name"], out["recommended"]) == ("bluetooth-outgoing", "SH-EXG-001", True)
+    assert "SH-EXG-001" in out["label"]
+    assert (inc["kind"], inc["recommended"]) == ("bluetooth-incoming", False)
+
+
+def test_wifi_board_over_tcp(client, monkeypatch):
+    """A local TCP server stands in for a board running the Wi-Fi firmware."""
+    import socket
+    import threading
+
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "wifi_token", "lab-secret")
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(1)
+    port = server.getsockname()[1]
+    received: list[str] = []
+
+    def board():
+        conn, _ = server.accept()
+        with conn:
+            f = conn.makefile("rwb")
+            received.append(f.readline().decode().strip())            # AUTH line
+            f.write((exg_line("EOG", 250) + "\n").encode())
+            f.flush()
+            received.append(f.readline().decode().strip())            # a command
+    threading.Thread(target=board, daemon=True).start()
+
+    m = SerialManager()
+    m.connect(f"tcp://127.0.0.1:{port}", 115200)
+    try:
+        assert m.link == "wifi" and m.device_uid.startswith("wifi-127-0-0-1")
+        assert wait(lambda: m.stats["readings"] == 1)
+        m.send_command("STATUS")
+        assert wait(lambda: len(received) == 2)
+        assert received == ["AUTH lab-secret", "STATUS"]
+    finally:
+        m.disconnect()
+        server.close()
+
+
+def test_wifi_address_validation_and_unreachable(client, auth):
+    bad = client.post(f"{API}/hardware/connect", headers=auth("student"), json={"port": "tcp://evil host:3333", "baud": 115200})
+    assert bad.status_code == 422
+    r = client.post(f"{API}/hardware/connect", headers=auth("student"), json={"port": "tcp://127.0.0.1:19", "baud": 115200})
+    assert r.status_code == 400
+
+
+def test_board_announces_its_wifi_address():
+    m = manager()
+    m.process_line('{"type":"wifi","device_id":"SH-ECG-001","ip":"192.168.1.57","port":3333,"hostname":"sh-ecg-001"}')
+    assert m.status()["wifi_address"] == "tcp://192.168.1.57:3333"
+    m.process_line('{"type":"wifi","device_id":"SH-ECG-001","ip":"not-an-ip; rm","port":3333}')
+    assert m.status()["wifi_address"] == "tcp://192.168.1.57:3333"

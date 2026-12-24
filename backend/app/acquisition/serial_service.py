@@ -25,7 +25,7 @@ from sqlalchemy import select
 from ..core.config import get_settings
 from ..core.db import SessionLocal
 from ..models import Device
-from . import adapters, protocol, readings
+from . import adapters, ports as port_info, protocol, readings
 from .hub import hub
 from .ingest import ingestor
 
@@ -159,11 +159,32 @@ def _device_state(obj: dict) -> bool | None:
     return None
 
 
+WIFI_PREFIX = "tcp://"
+_WIFI = re.compile(r"^tcp://([A-Za-z0-9.\-]{1,253}):(\d{2,5})$")
+
+
+def _open_wifi(url: str):
+    """A board on Wi-Fi serves the same JSON lines on a TCP port; pyserial's socket:// link reads it like a COM port."""
+    m = _WIFI.match(url)
+    if not m:
+        raise ValueError("Wi-Fi address must look like tcp://192.168.1.50:3333")
+    host, port = m.group(1), int(m.group(2))
+    # pyserial's socket:// connect fails within about 5 s if the board is unreachable. Boards accept one
+    # client at a time, so no separate reachability probe is made.
+    link = serial.serial_for_url(f"socket://{host}:{port}", timeout=1, write_timeout=2)
+    token = get_settings().wifi_token
+    if token:
+        link.write(f"AUTH {token}\n".encode("ascii"))
+    return link
+
+
 def _open_real(port: str, baud: int):
     if port == MOCK_PORT:
         return MockSerial()
     if port == MOCK_EXG_PORT:
         return MockEXGSerial()
+    if port.startswith(WIFI_PREFIX):
+        return _open_wifi(port)
     # write_timeout: a Bluetooth port whose board is off accepts the open but never the write.
     return serial.Serial(port, baud, timeout=1, write_timeout=2)
 
@@ -188,7 +209,8 @@ class SerialManager:
         self._block: dict[str, str] = {}
         self._link = None
         self._write_lock = threading.Lock()
-        self.link: str | None = None  # usb | bluetooth | mock
+        self.link: str | None = None  # usb | bluetooth | wifi | mock
+        self.wifi_address: str | None = None  # announced by a board, e.g. tcp://192.168.1.50:3333
         self.remote_device_id: str | None = None
         self.device_running: bool | None = None
         self.device_message: dict | None = None
@@ -202,21 +224,21 @@ class SerialManager:
     # ------------------------------------------------------------------ discovery
     @staticmethod
     def ports() -> list[dict]:
-        out = []
-        for p in list_ports.comports():
-            out.append({"port": p.device, "description": p.description or "", "manufacturer": p.manufacturer or "",
-                        "vid": p.vid, "pid": p.pid, "likely_arduino": p.vid in ARDUINO_VIDS or "arduino" in (p.description or "").lower()})
+        out = sorted((port_info.describe(p) for p in list_ports.comports()),
+                     key=lambda d: (port_info.ORDER.get(d["kind"], 9), d["port"]))
         if get_settings().mock_serial:
-            out.append({"port": MOCK_PORT, "description": "Simulated MLX90614 test device (not a real sensor)",
-                        "manufacturer": "AIOTA", "vid": None, "pid": None, "likely_arduino": False})
-            out.append({"port": MOCK_EXG_PORT, "description": "Simulated BioAmp EXG ESP32 test device (not a real sensor)",
-                        "manufacturer": "AIOTA", "vid": None, "pid": None, "likely_arduino": False})
+            for port, what in ((MOCK_PORT, "MLX90614"), (MOCK_EXG_PORT, "BioAmp EXG ESP32")):
+                out.append({"port": port, "description": f"Simulated {what} test device (not a real sensor)", "manufacturer": "AIOTA",
+                            "vid": None, "pid": None, "kind": "mock", "bt_address": None, "board_name": None,
+                            "recommended": False, "likely_arduino": False, "label": f"{port} — simulated {what} (not a real sensor)"})
         return out
 
     @staticmethod
     def _link_kind(port: str) -> str:
         if port in (MOCK_PORT, MOCK_EXG_PORT):
             return "mock"
+        if port.startswith(WIFI_PREFIX):
+            return "wifi"
         try:
             info = next((p for p in list_ports.comports() if p.device == port), None)
         except OSError:
@@ -243,7 +265,7 @@ class SerialManager:
         return {"state": self.state, "transport": "usb", "link": self.link, "port": self.port, "baud": self.baud, "device_uid": self.device_uid,
                 "sensor": self.sensor, "mode": self.mode if self.port else None, "stale": self.is_stale(),
                 "seconds_since_reading": age, "error": self.error, "remote_device_id": self.remote_device_id,
-                "device_running": self.device_running, "device_message": self.device_message,
+                "device_running": self.device_running, "device_message": self.device_message, "wifi_address": self.wifi_address,
                 "commands": self.allowed_commands(), **self.stats}
 
     def allowed_commands(self) -> list[str]:
@@ -308,6 +330,8 @@ class SerialManager:
             # Boot, status, ack, help and error messages from the board: logged, not readings.
             if adapter is not None and self.sensor != adapter.sensor:
                 self.sensor = adapter.sensor
+            if obj.get("type") == "wifi" and isinstance(obj.get("ip"), str) and re.fullmatch(r"[0-9.]{7,15}", obj["ip"]):
+                self.wifi_address = f"{WIFI_PREFIX}{obj['ip']}:{int(obj.get('port', 3333))}"
             self.stats["device_messages"] += 1
             self.device_message = {k: obj[k] for k in ("type", "message", "event", "state", "command", "error", "result", "mode") if k in obj}
             error = obj.get("type") == "error" or "error" in obj or obj.get("ok") is False
@@ -379,9 +403,10 @@ class SerialManager:
         link = self._opener(port, baud)  # raises SerialException / OSError
         self.port, self.baud = port, baud
         self.link = self._link_kind(port)
-        self.device_uid = "usb-" + re.sub(r"[^a-z0-9]+", "-", port.lower()).strip("-")
+        prefix = {"wifi": "wifi-", "bluetooth": "bt-"}.get(self.link, "usb-")
+        self.device_uid = (prefix + re.sub(r"[^a-z0-9]+", "-", port.lower().removeprefix(WIFI_PREFIX)).strip("-"))[:64]
         self.error, self.sensor, self._last_valid_mono, self._was_stale, self._block = None, None, None, None, {}
-        self.remote_device_id = self.device_running = self.device_message = None
+        self.remote_device_id = self.device_running = self.device_message = self.wifi_address = None
         self.stats = self._empty_stats()
         self.stats["connected_at"] = _now_iso()
         self._ensure_device()

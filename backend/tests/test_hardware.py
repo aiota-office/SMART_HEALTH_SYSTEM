@@ -139,8 +139,8 @@ def test_reconnects_after_cable_is_pulled(client):
 
     m = SerialManager(opener=opener, reconnect_delay=0.05)
     m.connect("COM95", 115200)
-    assert wait_for(lambda: len(opened) >= 3 and m.state == "connected", timeout=10)
-    assert m.stats["reconnects"] >= 1 and m.stats["readings"] >= 2
+    assert wait_for(lambda: len(opened) >= 3 and m.state == "connected" and m.stats["readings"] >= 2, timeout=10)
+    assert m.stats["reconnects"] >= 1
     m.disconnect()
 
 

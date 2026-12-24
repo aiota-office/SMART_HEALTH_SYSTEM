@@ -7,6 +7,7 @@
 
 #include <Arduino.h>
 #include <BluetoothSerial.h>
+#include "aiota_wifi.h"  // optional Wi-Fi; enabled by wifi_secrets.h
 #include <math.h>
 #include <ctype.h>
 #include <string.h>
@@ -16,6 +17,7 @@
 #endif
 
 BluetoothSerial SerialBT;
+AiotaWifi wifi;
 constexpr int EMG_PIN = 35;
 constexpr int N = 100;
 bool streaming = false, testing = false;
@@ -31,6 +33,7 @@ const char* flagText(bool value) {
 void publishLine(const char* line) {
   Serial.println(line);
   if (SerialBT.hasClient()) SerialBT.println(line);
+  wifi.println(line);
 }
 
 void reportState(const char* event) {
@@ -132,11 +135,13 @@ void setup() {
   analogReadResolution(12);
   analogSetPinAttenuation(EMG_PIN, ADC_11db);
   SerialBT.begin("SH-EMG-001");
+  wifi.begin("SH-EMG-001", publishLine);
   reportState("READY");
 }
 
 void loop() {
   pollPort(Serial, usbLine, usbLen);
+  wifi.loop([](char *cmd) { handleLine(cmd); });
   if (SerialBT.hasClient()) pollPort(SerialBT, btLine, btLen);
   else btLen = 0;
   unsigned long now = millis();

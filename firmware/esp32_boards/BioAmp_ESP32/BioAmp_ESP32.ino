@@ -22,6 +22,7 @@
 
 #include <Arduino.h>
 #include <BluetoothSerial.h>
+#include "aiota_wifi.h"  // optional Wi-Fi; enabled by wifi_secrets.h
 #include <esp_arduino_version.h>
 #include <esp_timer.h>
 #include <atomic>
@@ -36,6 +37,7 @@
 // =====================================================
 
 BluetoothSerial radio;
+AiotaWifi wifi;
 
 const char *deviceName = "SH-EXG-001";
 
@@ -198,7 +200,28 @@ void emitLine() {
     );
   }
 
+  // Wi-Fi output (when enabled and a client is connected)
+
+  wifi.write(
+    (const uint8_t *)json,
+    n + 1
+  );
+
   json[n] = 0;
+}
+
+// Sends a ready-made JSON line (used for the Wi-Fi address announcement)
+
+void announceLine(const char *line) {
+
+  Serial.println(line);
+
+  if (connectedBT) {
+
+    radio.println(line);
+  }
+
+  wifi.println(line);
 }
 
 // =====================================================
@@ -699,6 +722,10 @@ void setup() {
 
 #endif
 
+  // Optional Wi-Fi link
+
+  wifi.begin(deviceName, announceLine);
+
   // Create acquisition queue
 
   fifo = xQueueCreate(
@@ -766,6 +793,10 @@ void loop() {
   // Read USB Serial commands
 
   usbInput.poll(Serial);
+
+  // Read Wi-Fi commands
+
+  wifi.loop([](char *cmd) { executeLine(cmd); });
 
   // Read Bluetooth commands
 

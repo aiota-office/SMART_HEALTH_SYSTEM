@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 — 2026-12-24 — Clear port choice, Bluetooth incoming/outgoing, Wi-Fi
+
+- Connection card with USB, Bluetooth and Wi-Fi tabs.
+- Ports are classified from their Windows hardware IDs:
+  - USB serial chip;
+  - Bluetooth **outgoing**, with the board's paired name (for example "COM16 → SH-EXG-001");
+  - Bluetooth **incoming**, listed as unused.
+- Wi-Fi link:
+  - the backend connects to `tcp://host:3333` through pyserial's socket transport, with reconnect, an optional
+    `AUTH` token and the address that boards announce;
+  - the four board sketches gain an optional Wi-Fi server (`aiota_wifi.h`, enabled by `wifi_secrets.h`).
+- Header shows HARDWARE · USB / BLUETOOTH / WI-FI.
+- Tested with the physical Grove GSR board over USB: 81 readings, 0 errors.
+
 ## 0.4.0 — 2026-12-24 — ESP32 biosignal boards
 
 - Adapters for the SMART HEALTH IoT ESP32 boards. Each line is validated against the firmware's exact JSON format:

@@ -30,7 +30,8 @@ export interface RecordingState {
 export interface HardwareStatus {
   state: "connected" | "reconnecting" | "disconnected";
   transport: "usb" | "mqtt";
-  link?: "usb" | "bluetooth" | "mock" | null;
+  link?: "usb" | "bluetooth" | "wifi" | "mock" | null;
+  wifi_address?: string | null;
   port: string | null;
   baud: number | null;
   device_uid: string | null;

@@ -6,11 +6,13 @@
 
 #include <Arduino.h>
 #include "BluetoothSerial.h"
+#include "aiota_wifi.h"  // optional Wi-Fi; enabled by wifi_secrets.h
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
 BluetoothSerial SerialBT;
+AiotaWifi wifi;
 
 constexpr char DEVICE[] = "SH-ECG-001";
 constexpr uint8_t ECG_PIN = 34;
@@ -41,6 +43,7 @@ bool btConnected() { return SerialBT.hasClient(); }
 void sendJson(const char *line) {
   Serial.println(line);
   if (btConnected()) SerialBT.println(line);
+  wifi.println(line);
 }
 
 void resetCounters() {
@@ -224,6 +227,7 @@ void setup() {
   // Standalone call avoids bool conversion errors in ESP32 core 4.x.
   // Pairing and hasClient() confirm the actual SPP connection.
   SerialBT.begin(DEVICE);
+  wifi.begin(DEVICE, sendJson);
   sendJson("{\"schema_version\":\"1.0\",\"type\":\"boot\","
     "\"device_id\":\"SH-ECG-001\",\"mode\":\"IDLE\","
     "\"bluetooth_start_requested\":true,\"next_command\":\"HELP\"}");
@@ -233,6 +237,7 @@ void setup() {
 void loop() {
   if (streaming) acquire();
   pollCommands(Serial, usbCommand);
+  wifi.loop(processCommand);
   bool linked = btConnected();
   if (linked) pollCommands(SerialBT, btCommand);
   else if (btWasConnected) {

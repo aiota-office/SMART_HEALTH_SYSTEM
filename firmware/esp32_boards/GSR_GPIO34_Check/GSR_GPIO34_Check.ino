@@ -5,6 +5,7 @@
 // Use isolated battery power for body contact. Educational raw data only.
 #include <Arduino.h>
 #include <BluetoothSerial.h>
+#include "aiota_wifi.h"  // optional Wi-Fi; enabled by wifi_secrets.h
 #include <ctype.h>
 #include <string.h>
 #if !defined(CONFIG_IDF_TARGET_ESP32)
@@ -12,6 +13,7 @@
 #endif
 
 BluetoothSerial SerialBT;
+AiotaWifi wifi;
 // Power OFF before rewiring. For LOOP25 disconnect all modules and electrodes.
 // Connect ONLY GPIO25 to selected input with one jumper. USB command only.
 // Power off and remove jumper before reconnecting Grove. PIN35 resets on reboot.
@@ -50,6 +52,7 @@ unsigned probeMean(bool narrow) {
 void sendJSON(const char *line) {
   Serial.println(line);
   if (SerialBT.hasClient()) SerialBT.println(line);
+  wifi.println(line);
 }
 
 void clearWindow() {
@@ -216,6 +219,7 @@ void setup() {
   selectRange(false);
   // begin returns bool or BTStatus depending on the ESP32 core.
   (void)SerialBT.begin(DEVICE);
+  wifi.begin(DEVICE, sendJSON);
   reportStatus();
 }
 
@@ -227,6 +231,7 @@ void loop() {
     reportStatus();
   }
   pollCommands(Serial, usb);
+  wifi.loop([](char *cmd) { executeCommand(cmd, false); });
   if (linked) pollCommands(SerialBT, radio);
   sampleGSR();
   delay(1);

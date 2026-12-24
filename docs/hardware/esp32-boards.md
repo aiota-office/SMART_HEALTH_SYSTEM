@@ -1,10 +1,14 @@
 # ESP32 biosignal boards: ECG, EMG, GSR, BioAmp EXG
 
 **Status (2026-12-24):**
-- **Implemented and tested in software.** The tests use your firmware's exact line formats and a mock BioAmp board
-  that answers commands.
-- **Not yet tested with the physical boards.** The four paired Bluetooth ports (COM16 to COM19) were not reachable,
-  because the boards were off or out of range.
+- **Grove GSR (SH-GSR-001): tested with the physical board over USB (COM3, CP210x).**
+  - The board identified itself and a single READ was accepted (ADC mean 2906, 2.511 V).
+  - A Start/Stop run gave 81 valid readings and 0 communication errors, with the live trace verified.
+  - Disconnecting sent STOP.
+- **ECG, EMG and BioAmp boards:** tested in software only. The tests use the exact firmware line formats and a mock
+  BioAmp board.
+- **Bluetooth and Wi-Fi links:** Bluetooth is implemented; Wi-Fi is implemented and tested with a TCP stand-in
+  board. Neither has been tried yet with a physical board.
 
 ## How it works
 
@@ -33,6 +37,55 @@ All values are **uncalibrated 12-bit ADC counts or ADC-pin volts**, which the fi
 - **History:** the summary statistics are stored at most once per second per board.
 - **Full-rate samples:** these are kept only when you record a session.
 
+## Choosing the link
+
+The **Hardware connection** card has three tabs.
+
+| Tab | What to pick |
+|---|---|
+| **USB** | The board's USB serial port (for example `COM3 — USB (Silicon Labs CP210x)`) |
+| **Bluetooth** | The board's **outgoing** port, listed with its name (for example `COM16 — Bluetooth outgoing → SH-EXG-001`) |
+| **Wi-Fi** | The board's IP address (or `sh-gsr-001.local`) and port `3333` |
+
+Windows creates **two** COM ports for every paired Bluetooth board. The app tells them apart from the Bluetooth
+address in each port's hardware ID, and takes the board names from the Windows pairing list:
+- **Outgoing** ports carry the board's address. The PC connects out to the board; this is the port to use, the same
+  as with your plot scripts.
+- **Incoming** ports carry an all-zero address. The PC waits there for a board to connect to it. The firmware never
+  does that, so these ports are listed for information only.
+
+On this PC on 2026-12-24:
+- COM16 was the outgoing port for SH-EXG-001.
+- COM19 was the outgoing port for SH-GSR-001.
+- COM17 and COM18 were incoming.
+- SH-ECG-001 was paired but had no COM port assigned. Add one in Windows: Bluetooth settings → More Bluetooth
+  options → COM Ports → Add → Outgoing.
+
+## Wi-Fi
+
+Wi-Fi is built into the repo copies of the four sketches (`firmware/esp32_boards/*`, via `aiota_wifi.h`). It is off
+until you enable it.
+
+1. Copy `wifi_secrets.example.h` to `wifi_secrets.h` **in the sketch folder**, and fill in your network name and
+   password. `wifi_secrets.h` is git-ignored.
+2. In the Arduino IDE choose **Tools → Partition Scheme → Huge APP (3MB No OTA/1MB SPIFFS)**. Bluetooth plus Wi-Fi
+   needs about 1.55 MB, more than the default 1.3 MB app partition.
+3. Upload over USB, connect over USB in the app, and watch the raw serial viewer. When the board joins the network it
+   sends a line like this:
+   ```json
+   {"type":"wifi","device_id":"SH-GSR-001","ip":"192.168.1.57","port":3333,"hostname":"sh-gsr-001.local"}
+   ```
+   The Wi-Fi tab then offers **Use it** for that address.
+4. Disconnect USB, then connect over Wi-Fi. The board keeps USB and Bluetooth working as well.
+
+About the Wi-Fi link:
+- The board serves the same JSON lines on TCP port 3333 and takes the same commands, with one client at a time.
+- If the network drops, the board reconnects in the background and acquisition is never blocked.
+- **Security:** the link is not encrypted, so use it only on a trusted lab network. Set `WIFI_TOKEN` in
+  `wifi_secrets.h` and the same value as `AIOTA_WIFI_TOKEN` in the app's `.env`. The app then sends
+  `AUTH <token>` first, and the board refuses clients without it.
+- Bench-only commands (such as `LOOP25`) stay USB-only.
+
 ## Commands
 
 The **Board control** card sends `START`, `STOP`, `STATUS`, `READ` and `HELP`, plus `RESET` for the ECG and EMG
@@ -47,7 +100,8 @@ fails after 2 s with "is it powered on and in Bluetooth range?"; nothing hangs.
 
 ## Using it
 
-1. Power the board, which must already be paired in Windows Bluetooth settings.
+1. Power the board. For Bluetooth it must already be paired in Windows; for Wi-Fi it must be running the Wi-Fi
+   build.
 2. Start the servers:
 
 ```powershell
@@ -59,8 +113,8 @@ cd D:\smart_health\frontend; npm run dev
 ```
 
 3. Open http://localhost:5173/lab/biosignals and switch to **Hardware**.
-4. Choose the board's **outgoing** Bluetooth COM port, the same one your plot scripts use (for example COM17), keep
-   115200, and press **Connect**.
+4. In the connection card, choose the **USB**, **Bluetooth** or **Wi-Fi** tab and pick the port or address. Keep
+   115200 for serial, then press **Connect**.
 5. Press **STATUS** if the board is not identified within a few seconds.
 6. For the BioAmp, choose ECG, EEG, EMG or EOG. Then press **Start**.
 7. Record a session from the waveform card. Recordings, playback, CSV export and PDF reports work as for any channel.

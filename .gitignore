@@ -13,3 +13,4 @@ data/
 secrets.h
 .claude/
 infrastructure/mosquitto/passwd
+wifi_secrets.h

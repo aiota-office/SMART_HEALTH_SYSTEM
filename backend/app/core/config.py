@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     max_storage_mb: int = 2048
     history_days: int = 30
     stale_after_seconds: float = 5.0
+    wifi_token: str = ""  # optional: sent as "AUTH <token>" to boards on Wi-Fi (must match WIFI_TOKEN in their firmware)
     mock_serial: bool = False  # adds a "MOCK" port that produces clearly labelled simulated MLX90614 lines
 
     # Optional external AI provider (OpenAI-compatible chat completions endpoint).

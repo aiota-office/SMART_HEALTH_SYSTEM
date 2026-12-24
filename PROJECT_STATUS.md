@@ -1,4 +1,4 @@
-# Project status — v0.4.0 (2026-12-24)
+# Project status — v0.5.0 (2026-12-24)
 
 ✅ implemented and tested in software · 🟡 partial · ⬜ not done · 🔌 needs physical hardware to validate
 
@@ -6,7 +6,7 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend (pytest) | `pytest backend/tests` | **106 passed** (incl. 54 hardware tests with mock serial sources and exact board formats) |
+| Backend (pytest) | `pytest backend/tests` | **110 passed** (incl. 58 hardware tests with mock serial sources and exact board formats) |
 | Frontend type check | `npx tsc --noEmit` (strict) | **passed** |
 | Frontend unit (Vitest) | `npx vitest run` | **23 passed** (signal utilities, anatomy sources) |
 | Frontend production build | `npx vite build` | **passed** |
@@ -36,6 +36,8 @@ RMS, EEG band power, respiration rate, quality flags, sequence wraparound, anti-
 | mlx90614 | Mega 2560 | ✅ |
 | max30102 | Mega 2560 | ✅ RAM 489 B, flash 7.8 kB (needed the DFRobot_RTU library, now declared) |
 | esp32 (gateway) | ESP32 dev | ✅ RAM 46 kB (14 %), flash 761 kB (58 %) |
+| esp32_boards ECG / EMG / GSR / BioAmp (Bluetooth only, as before) | ESP32 dev, default partition | ✅ all four, flash 1.10–1.11 MB of 1.31 MB |
+| esp32_boards ECG / EMG / GSR / BioAmp with Wi-Fi (`wifi_secrets.h`) | ESP32 dev, huge_app partition | ✅ all four, flash 1.55–1.56 MB of 3.1 MB |
 | mlx90614_json | Mega 2560 | ✅ RAM 514 B, flash 8.1 kB (not yet flashed to the board) |
 | mr60bha2 | XIAO ESP32C6 | ⬜ not verified — the ESP32-C6 toolchain download from GitHub timed out; library API also unverified |
 
@@ -57,7 +59,9 @@ Only the user's own MLX90614 firmware has run on a physical board so far; the pr
 | 14 experiments (all 24 sections), firmware copy/download | ✅ | content to be reviewed by faculty |
 | Compliance tracker | ✅ | 19 items |
 | MLX90614 USB serial integration (adapter registry, reconnect, stale detection, history, Temperature Lab) | ✅ | **tested with the physical sensor** |
-| ESP32 boards: SEN0213 ECG, Grove EMG, Grove GSR, BioAmp EXG (USB or Bluetooth serial) | ✅ 🔌 | adapters, commands and Biosignal Lab tested with exact firmware lines and a mock board; **not yet tested with the physical boards** (COM16–19 unreachable on 2026-12-24) |
+| Grove GSR ESP32 board over USB | ✅ | **tested with the physical board** (COM3): identification, READ, Start/Stop, 81 readings, 0 errors |
+| ESP32 ECG, EMG and BioAmp EXG boards | ✅ 🔌 | tested with exact firmware lines and a mock board; physical boards not yet tested |
+| Bluetooth (outgoing/incoming port labelling) and Wi-Fi (TCP) links | ✅ 🔌 | port classification verified on this PC; Wi-Fi tested with a local TCP stand-in board; not yet with a physical board over Bluetooth or Wi-Fi |
 | MAX30102, MR60BHA2 | 🔌 | adapters registered as planned; readings rejected until implemented |
 | Device management, serial + MQTT acquisition | ✅ 🔌 | MQTT with real ESP32 untested |
 | Calibration center | ✅ 🔌 | no sensor calibrated yet |
