@@ -9,7 +9,7 @@ const SECTIONS = {
     <div className="space-y-4">
       <Card title="Acquisition pipeline">
         <ol className="flex flex-wrap items-center gap-2 text-sm">
-          {PIPELINE.map((p, i) => <li key={p} className="flex items-center gap-2"><span className="rounded-lg border border-line bg-white/5 px-2.5 py-1.5">{p}</span>{i < PIPELINE.length - 1 && <span className="text-accent">→</span>}</li>)}
+          {PIPELINE.map((p, i) => <li key={p} className="flex items-center gap-2"><span className="rounded-lg border border-line bg-bg-2 px-2.5 py-1.5">{p}</span>{i < PIPELINE.length - 1 && <span className="text-accent">→</span>}</li>)}
         </ol>
         <p className="mt-3 text-sm text-mute">Development shortcut: sensor → ATmega2560 → USB serial → computer running the server (IoT Devices → Direct USB serial).</p>
       </Card>
@@ -28,7 +28,7 @@ const SECTIONS = {
   protocol: (
     <Card title="Communication protocol (v1)">
       <p className="text-sm">MQTT topics: <code className="font-mono">aiota/healthlab/v1/devices/&#123;device_id&#125;/telemetry | waveform | status | events | config</code></p>
-      <pre className="mt-3 overflow-auto rounded-xl bg-black/40 p-3 font-mono text-xs">{`waveform: { "schema_version": 1, "device_id": "node-001", "sensor_id": "node-001-ecg",
+      <pre className="mt-3 overflow-auto rounded-xl border border-line bg-code p-3 font-mono text-xs">{`waveform: { "schema_version": 1, "device_id": "node-001", "sensor_id": "node-001-ecg",
   "sensor_type": "ECG", "sequence": 42, "mode": "hardware", "sample_rate": 250,
   "channel_count": 1, "adc_resolution_bits": 10, "unit": "adc",
   "samples": [512, 515, ...] }        // or "samples_b64" (int16 LE) with "scale"`}</pre>
@@ -43,7 +43,7 @@ const SECTIONS = {
         <li><code className="font-mono">firmware/esp32</code> — UART-to-MQTT gateway with bounded buffer and nonblocking reconnect. Copy include/secrets.example.h to secrets.h.</li>
         <li><code className="font-mono">firmware/sensor_examples/*</code> — one PlatformIO project per sensor.</li>
       </ul>
-      <pre className="mt-3 rounded-xl bg-black/40 p-3 font-mono text-xs">{`pip install platformio
+      <pre className="mt-3 rounded-xl border border-line bg-code p-3 font-mono text-xs">{`pip install platformio
 pio run -d firmware/sensor_examples/dfrobot_ecg -t upload
 pio device monitor -b 115200`}</pre>
       <Note tone="warn">Level-shift Mega TX (5 V) before an ESP32 RX pin. Verify each SKU and board revision before wiring.</Note>

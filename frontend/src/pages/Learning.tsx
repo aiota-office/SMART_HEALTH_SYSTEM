@@ -29,7 +29,7 @@ export default function Learning() {
         <Card>
           <p className="text-xs text-mute">Experiments completed</p>
           <p className="text-3xl font-semibold">{done.size} / {total}</p>
-          <div className="mt-2 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-emerald" style={{ width: `${(100 * done.size) / total}%` }} /></div>
+          <div className="mt-2 h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-emerald" style={{ width: `${(100 * done.size) / total}%` }} /></div>
         </Card>
       </div>
       <div className="grid gap-4 xl:grid-cols-2">

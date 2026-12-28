@@ -120,7 +120,7 @@ export default function Recordings() {
       {storage.data && (
         <div className="mb-4">
           <div className="mb-1 flex justify-between text-xs text-mute"><span>Waveform storage</span><span>{(storage.data.used_bytes / 1e6).toFixed(1)} MB of {(storage.data.limit_bytes / 1e6).toFixed(0)} MB</span></div>
-          <div className="h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, (100 * storage.data.used_bytes) / storage.data.limit_bytes)}%` }} /></div>
+          <div className="h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, (100 * storage.data.used_bytes) / storage.data.limit_bytes)}%` }} /></div>
         </div>
       )}
       {comparing && sessions.data && <Card title="Compare sessions" className="mb-4"><Compare sessions={sessions.data} /></Card>}
@@ -137,7 +137,7 @@ export default function Recordings() {
             <ul className="max-h-[60vh] space-y-1 overflow-y-auto">
               {sessions.data.map((s) => (
                 <li key={s.id}>
-                  <button onClick={() => setParams({ session: String(s.id) })} className={`w-full rounded-xl border px-3 py-2 text-left ${s.id === selectedId ? "border-accent bg-accent/10" : "border-transparent hover:bg-white/5"}`}>
+                  <button onClick={() => setParams({ session: String(s.id) })} className={`w-full rounded-xl border px-3 py-2 text-left ${s.id === selectedId ? "border-accent bg-accent/10" : "border-transparent hover:bg-hover"}`}>
                     <p className="truncate text-sm font-medium">#{s.id} {s.name}</p>
                     <p className="flex items-center gap-2 text-xs text-mute">
                       <Badge tone={s.mode === "simulation" ? "sim" : "success"}>{s.mode}</Badge>
@@ -169,7 +169,7 @@ export default function Recordings() {
                   {Object.entries(selected.summary.scalars).map(([k, v]) => <li key={k}>{k}: mean {v.mean.toFixed(1)} {v.unit} (range {v.min.toFixed(1)}–{v.max.toFixed(1)})</li>)}
                 </ul>
               )}
-              {selected.observations && <pre className="mt-3 rounded-xl bg-white/5 p-3 text-sm whitespace-pre-wrap">{selected.observations}</pre>}
+              {selected.observations && <pre className="mt-3 rounded-xl bg-bg-2 p-3 text-sm whitespace-pre-wrap">{selected.observations}</pre>}
               {selected.faculty_remarks && <Note>Faculty remarks: {selected.faculty_remarks}{selected.grade !== null ? ` · grade ${selected.grade}` : ""}</Note>}
               <div className="mt-3 flex flex-wrap gap-2">
                 {selected.user_id === user?.id && <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>}

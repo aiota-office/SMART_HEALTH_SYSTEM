@@ -53,12 +53,12 @@ export default function Simulation() {
           <Card title="Generated signal" actions={<RecordingControls defaultName="Simulation lab run" />}>
             <div className="mb-3 flex flex-wrap gap-2">
               {CHANNELS.map((c) => (
-                <button key={c.id} aria-pressed={channel === c.id} onClick={() => setChannel(c.id)} className={`min-h-10 rounded-xl border px-3 text-xs ${channel === c.id ? "border-violet-400 bg-violet-400/15 text-violet-700 dark:text-violet-300" : "border-line text-mute"}`}>
+                <button key={c.id} aria-pressed={channel === c.id} onClick={() => setChannel(c.id)} className={`min-h-10 rounded-xl border px-3 text-xs ${channel === c.id ? "border-sim bg-sim/10 font-medium text-sim" : "border-line text-mute"}`}>
                   {c.label}
                 </button>
               ))}
             </div>
-            <Waveform channel={channel} seconds={channel === "NIBP" ? 40 : channel === "DUST" || channel === "TEMP" ? 30 : 6} height={260} color="#a78bfa" />
+            <Waveform channel={channel} seconds={channel === "NIBP" ? 40 : channel === "DUST" || channel === "TEMP" ? 30 : 6} height={260} color="var(--sim)" />
           </Card>
           <Card title="Reference configuration">
             <p className="mb-3 text-sm text-mute">Client reference ECG: 80 BPM at 1 mV peak (R wave) amplitude, low noise. This is a software signal, not an electrical generator output.</p>

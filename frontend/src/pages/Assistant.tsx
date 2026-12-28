@@ -46,7 +46,7 @@ export default function Assistant() {
             {messages.map((m, i) => (
               <div key={i} className={`flex gap-2 ${m.role === "user" ? "justify-end" : ""}`}>
                 {m.role === "assistant" && <Bot className="mt-1 size-5 shrink-0 text-accent" />}
-                <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${m.role === "user" ? "bg-accent/15" : "bg-white/5"}`}>
+                <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${m.role === "user" ? "bg-accent/15" : "bg-bg-2"}`}>
                   <p className="whitespace-pre-wrap">{m.text}</p>
                   {m.meta && (
                     <div className="mt-2 space-y-1 border-t border-line pt-2 text-xs text-mute">

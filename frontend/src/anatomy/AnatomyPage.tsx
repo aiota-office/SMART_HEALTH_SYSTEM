@@ -18,11 +18,14 @@ import { byId, LAYERS, ORGANS, WHOLE_BODY, type Layer, type OrganId } from "./or
 import { LabelOverlay, LabelProjector } from "./LabelLayer";
 import { bodyLabels, ProceduralBody, type LiveDrive } from "./ProceduralBody";
 import { SOURCES, sourceById, type SourceInfo, type V3 } from "./sources";
+import { channelColor } from "../charts/colors";
 
 type View = "front" | "back" | "left" | "right";
 const VIEWS: Record<View, V3> = { front: [0, 0.1, 3.7], back: [0, 0.1, -3.7], left: [-3.7, 0.1, 0], right: [3.7, 0.1, 0] };
 const HOME: V3 = [0, -0.05, 0];
 /** Buttons drawn over the dark 3D canvas keep light text in both themes. */
+/** Source colour for the page around the viewer (theme-aware); the 3D scene keeps the bright source.color. */
+const uiColor = (s: { id: string; color: string }) => channelColor(s.id) ?? s.color;
 const ON_CANVAS = "border-white/15 bg-black/45 text-slate-100 hover:bg-black/60";
 
 interface Shot {
@@ -103,7 +106,7 @@ function SourcePanel({ source, onClose }: { source: SourceInfo; onClose: () => v
   const mode = useLive((s) => s.mode);
   return (
     <Card
-      title={<span className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: source.color }} />{source.name} — {source.full}</span>}
+      title={<span className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: uiColor(source) }} />{source.name} — {source.full}</span>}
       actions={<Button size="icon" variant="ghost" aria-label="Clear source" onClick={onClose}><X className="size-4" /></Button>}
     >
       <div className="space-y-3 text-sm">
@@ -125,12 +128,12 @@ function SourcePanel({ source, onClose }: { source: SourceInfo; onClose: () => v
         {source.note && <Note>{source.note}</Note>}
         <div>
           <p className="mb-1 flex items-center gap-1 text-xs font-semibold tracking-wide text-mute uppercase"><Activity className="size-3" /> Live {source.channel} ({mode})</p>
-          <Waveform channel={source.channel} seconds={source.window} height={110} color={source.color} />
+          <Waveform channel={source.channel} seconds={source.window} height={110} />
         </div>
         <div className="flex flex-wrap gap-2">
-          {source.page && <Link to={source.page} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open live temperature experiment</Link>}
-          {source.lab && <Link to={source.lab} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open live hardware lab</Link>}
-          <Link to={`/experiments/${source.experiment}`} className={source.page ? "inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm" : "inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]"}>Experiment guide</Link>
+          {source.page && <Link to={source.page} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-on-accent">Open live temperature experiment</Link>}
+          {source.lab && <Link to={source.lab} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-on-accent">Open live hardware lab</Link>}
+          <Link to={`/experiments/${source.experiment}`} className={source.page ? "inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm" : "inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-on-accent"}>Experiment guide</Link>
           <Link to={`/oscilloscope?channel=${source.channel}`} className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 text-sm">Oscilloscope</Link>
         </div>
         {["ECG", "EEG", "EMG", "EOG", "GSR", "BIOZ"].includes(source.id) && (
@@ -248,9 +251,9 @@ export default function AnatomyPage() {
                 title={s.full}
                 onClick={() => pickSource(on ? null : s.id)}
                 className="flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition-colors"
-                style={on ? { borderColor: s.color, background: `${s.color}26`, color: s.color } : undefined}
+                style={on ? { borderColor: uiColor(s), background: `color-mix(in srgb, ${uiColor(s)} 10%, transparent)`, color: uiColor(s) } : undefined}
               >
-                <span className="size-2.5 rounded-full" style={{ background: s.color }} />
+                <span className="size-2.5 rounded-full" style={{ background: uiColor(s) }} />
                 {s.id}
                 {s.status === "simulation" && <span className="text-[10px] font-normal text-mute">sim</span>}
               </button>
@@ -261,7 +264,7 @@ export default function AnatomyPage() {
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
         <div className="space-y-3">
           <div ref={box} className="relative h-[64vh] min-h-[400px] overflow-hidden rounded-2xl border border-line"
-            style={{ background: "linear-gradient(rgb(34 211 238 / 0.05) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(34 211 238 / 0.05) 1px, transparent 1px) 0 0 / 24px 24px, radial-gradient(circle at 50% 30%, #12305a, #070d1a 70%)" }}>
+            style={{ background: "var(--viewport)" }}>
             <Canvas
               dpr={[1, settings.dpr]}
               gl={{ antialias: settings.aa, powerPreference: "low-power" }}
@@ -338,7 +341,7 @@ export default function AnatomyPage() {
               <Input className="pl-9" placeholder="Search sources or organs (e.g. EEG, lungs)" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search sources or organs" />
             </div>
             {matches.length > 0 && (
-              <ul className="mt-2 space-y-1">{matches.map((m) => <li key={m.key}><button className="min-h-10 w-full rounded-lg px-2 text-left text-sm hover:bg-white/5" onClick={() => { m.run(); setSearch(""); }}>{m.label}</button></li>)}</ul>
+              <ul className="mt-2 space-y-1">{matches.map((m) => <li key={m.key}><button className="min-h-10 w-full rounded-lg px-2 text-left text-sm hover:bg-hover" onClick={() => { m.run(); setSearch(""); }}>{m.label}</button></li>)}</ul>
             )}
             <div className="mt-3 flex flex-wrap gap-1.5">
               {ORGANS.map((o) => <button key={o.id} onClick={() => select(o.id)} className={`min-h-9 rounded-lg border px-2.5 text-xs ${selected === o.id ? "border-accent text-accent" : "border-line text-mute"}`}>{o.name}</button>)}
@@ -352,15 +355,15 @@ export default function AnatomyPage() {
               <p className="mt-3 mb-1 flex items-center gap-1 text-xs font-semibold tracking-wide text-mute uppercase"><Tag className="size-3" /> Sources for this part</p>
               <div className="flex flex-wrap gap-1.5">
                 {SOURCES.filter((s) => s.organs.includes(info.id)).map((s) => (
-                  <button key={s.id} onClick={() => pickSource(s.id)} className="min-h-9 rounded-lg border px-2.5 text-xs" style={{ borderColor: s.color, color: s.color }}>{s.id}</button>
+                  <button key={s.id} onClick={() => pickSource(s.id)} className="min-h-9 rounded-lg border px-2.5 text-xs" style={{ borderColor: uiColor(s), color: uiColor(s) }}>{s.id}</button>
                 ))}
               </div>
               <ul className="mt-2 space-y-1 text-sm">{info.sensors.map((s) => <li key={s.name}><span className="font-medium">{s.name}</span> <span className="text-mute">— {s.note}</span></li>)}</ul>
               {SOURCES.filter((s) => s.page && s.organs.includes(info.id)).map((s) => (
-                <Link key={s.id} to={s.page!} className="mt-2 inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open live {s.full.toLowerCase()} experiment</Link>
+                <Link key={s.id} to={s.page!} className="mt-2 inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-on-accent">Open live {s.full.toLowerCase()} experiment</Link>
               ))}
               <p className="mt-3 mb-1 text-xs font-semibold tracking-wide text-mute uppercase">Experiments</p>
-              <div className="flex flex-wrap gap-2">{info.experiments.map((c) => <Link key={c} to={`/experiments/${c}`} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-[#04111f]">Open {c.toUpperCase()} experiment</Link>)}</div>
+              <div className="flex flex-wrap gap-2">{info.experiments.map((c) => <Link key={c} to={`/experiments/${c}`} className="inline-flex min-h-10 items-center rounded-xl bg-accent px-3 text-sm font-medium text-on-accent">Open {c.toUpperCase()} experiment</Link>)}</div>
               <div className="mt-3 flex gap-2">
                 <Button size="sm" icon={Expand} onClick={() => setIsolate(!isolate)}>{isolate ? "Show all" : "Isolate"}</Button>
               </div>

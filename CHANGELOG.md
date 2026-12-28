@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — Light navy design
+
+- Light design is now the default: white cards on a light-neutral page, navy primary, teal and green accents.
+  Existing users are moved to it once; Settings → Theme still offers Dark.
+- Design tokens (`frontend/src/index.css`) cover surfaces, text, accents, status, simulation (violet), hover,
+  code blocks, card shadow and the 3D viewport. Components use tokens only, no raw colours.
+- Removed the background glow gradients and glass blur; cards use a subtle shadow. Plain borders use the theme
+  hairline (Tailwind 4 defaults them to the text colour).
+- Signal traces take theme colours per channel (`--ch-*`, `charts/colors.ts`), with darker hues that stay
+  readable on white.
+- 3D anatomy viewer is a flat navy viewport (no gradient); source colours around it follow the theme.
+- "Start recording" is a navy button with a red record dot instead of a large red button.
+
 ## 0.5.0 — 2026-12-24 — Clear port choice, Bluetooth incoming/outgoing, Wi-Fi
 
 - Connection card with USB, Bluetooth and Wi-Fi tabs.

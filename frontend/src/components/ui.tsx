@@ -12,11 +12,11 @@ const button = cva(
   {
     variants: {
       variant: {
-        primary: "bg-accent text-[#04111f] hover:brightness-110",
-        secondary: "border border-line bg-white/5 text-ink hover:bg-white/10",
-        ghost: "text-mute hover:bg-white/5 hover:text-ink",
-        danger: "bg-danger/90 text-white hover:bg-danger",
-        success: "bg-emerald text-[#03150e] hover:brightness-110",
+        primary: "bg-accent text-on-accent shadow-sm hover:bg-accent-strong",
+        secondary: "border border-line bg-panel-solid text-ink hover:bg-hover",
+        ghost: "text-mute hover:bg-hover hover:text-ink",
+        danger: "bg-danger text-white hover:opacity-90",
+        success: "bg-emerald text-on-emerald hover:opacity-90",
       },
       size: { sm: "min-h-9 px-3 text-xs", md: "", lg: "min-h-13 px-6 text-base", icon: "w-11 px-0" },
     },
@@ -41,10 +41,10 @@ Button.displayName = "Button";
 
 export function Card({ className, children, title, actions, icon: Icon }: { className?: string; children?: ReactNode; title?: ReactNode; actions?: ReactNode; icon?: LucideIcon }) {
   return (
-    <section className={cn("glass rounded-2xl border border-line p-4 shadow-[0_8px_30px_rgb(0_0_0/0.18)]", className)}>
+    <section className={cn("rounded-2xl border border-line bg-panel p-5 shadow-card", className)}>
       {(title || actions) && (
         <header className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold tracking-wide text-ink">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
             {Icon && <Icon className="size-4 text-accent" aria-hidden />}
             {title}
           </h2>
@@ -59,12 +59,12 @@ export function Card({ className, children, title, actions, icon: Icon }: { clas
 const badge = cva("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap", {
   variants: {
     tone: {
-      neutral: "border-line bg-white/5 text-mute",
-      accent: "border-accent/40 bg-accent/10 text-accent",
-      success: "border-emerald/40 bg-emerald/10 text-emerald",
-      warn: "border-warn/40 bg-warn/10 text-warn",
-      danger: "border-danger/40 bg-danger/10 text-danger",
-      sim: "border-violet-500/50 bg-violet-400/10 text-violet-700 dark:text-violet-300",
+      neutral: "border-line bg-bg-2 text-mute",
+      accent: "border-accent/30 bg-accent/8 text-accent",
+      success: "border-emerald/30 bg-emerald/8 text-emerald",
+      warn: "border-warn/30 bg-warn/8 text-warn",
+      danger: "border-danger/30 bg-danger/8 text-danger",
+      sim: "border-sim/40 bg-sim/8 text-sim",
     },
   },
   defaultVariants: { tone: "neutral" },
@@ -78,7 +78,7 @@ export function Badge({ tone, children, className, title }: VariantProps<typeof 
   );
 }
 
-const field = "min-h-11 w-full rounded-xl border border-line bg-bg-2/70 px-3 text-sm text-ink placeholder:text-mute/70 focus:border-accent focus:outline-none";
+const field = "min-h-11 w-full rounded-xl border border-line bg-panel-solid px-3 text-sm text-ink placeholder:text-mute/70 focus:border-accent focus:ring-2 focus:ring-accent/15 focus:outline-none";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...p }, ref) => (
   <input ref={ref} className={cn(field, className)} {...p} />
@@ -109,7 +109,7 @@ export function PageHeader({ title, subtitle, actions, icon: Icon }: { title: st
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-ink">
           {Icon && <Icon className="size-6 text-accent" aria-hidden />}
           {title}
         </h1>
@@ -131,7 +131,7 @@ export function Empty({ icon: Icon = Info, title, children }: { icon?: LucideIco
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-xl bg-white/5", className)} />;
+  return <div className={cn("animate-pulse rounded-xl bg-bg-2", className)} />;
 }
 
 export function Loading({ rows = 3 }: { rows?: number }) {
@@ -146,28 +146,28 @@ export function Loading({ rows = 3 }: { rows?: number }) {
 
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;
-  return <p className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{error instanceof Error ? error.message : String(error)}</p>;
+  return <p className="rounded-xl border border-danger/30 bg-danger/8 px-3 py-2 text-sm text-danger">{error instanceof Error ? error.message : String(error)}</p>;
 }
 
 export function Note({ children, tone = "info" }: { children: ReactNode; tone?: "info" | "warn" | "sim" }) {
   const styles = {
-    info: "border-accent/30 bg-accent/5 text-ink",
-    warn: "border-warn/40 bg-warn/10 text-ink",
-    sim: "border-violet-400/40 bg-violet-400/10 text-ink",
+    info: "border-accent/20 bg-accent/5 text-ink",
+    warn: "border-warn/30 bg-warn/8 text-ink",
+    sim: "border-sim/30 bg-sim/8 text-ink",
   };
   return <div className={cn("rounded-xl border px-3 py-2 text-sm", styles[tone])}>{children}</div>;
 }
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: string }[] }) {
   return (
-    <div role="tablist" className="flex flex-wrap gap-1 rounded-xl border border-line bg-white/5 p-1">
+    <div role="tablist" className="flex flex-wrap gap-1 rounded-xl border border-line bg-bg-2 p-1">
       {items.map((i) => (
         <button
           key={i.value}
           role="tab"
           aria-selected={value === i.value}
           onClick={() => onChange(i.value)}
-          className={cn("min-h-10 rounded-lg px-3 text-sm transition-colors", value === i.value ? "bg-accent text-[#04111f] font-medium" : "text-mute hover:text-ink")}
+          className={cn("min-h-10 rounded-lg px-3 text-sm transition-colors", value === i.value ? "bg-panel-solid font-medium text-accent shadow-sm" : "text-mute hover:text-ink")}
         >
           {i.label}
         </button>
@@ -186,8 +186,8 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
       onClick={() => onChange(!checked)}
       className="flex min-h-11 items-center gap-3 text-sm text-ink disabled:opacity-50"
     >
-      <span className={cn("relative h-6 w-11 rounded-full transition-colors", checked ? "bg-accent" : "bg-white/15")}>
-        <span className={cn("absolute top-1 size-4 rounded-full bg-white transition-all", checked ? "left-6" : "left-1")} />
+      <span className={cn("relative h-6 w-11 rounded-full transition-colors", checked ? "bg-accent" : "bg-line")}>
+        <span className={cn("absolute top-1 size-4 rounded-full bg-white shadow-sm transition-all", checked ? "left-6" : "left-1")} />
       </span>
       {label}
     </button>
@@ -213,7 +213,7 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
   return (
     <div className={cn("overflow-x-auto rounded-xl border border-line", className)}>
       <table className="w-full text-left text-sm">
-        <thead className="bg-white/5 text-xs uppercase tracking-wide text-mute">
+        <thead className="bg-bg-2 text-xs uppercase tracking-wide text-mute">
           <tr>
             {head.map((h, i) => (
               <th key={i} className="px-3 py-2.5 font-medium">
@@ -231,8 +231,8 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" role="dialog" aria-modal aria-label={title} onClick={onClose}>
-      <div className={cn("max-h-[94vh] w-full overflow-auto rounded-2xl border border-line bg-panel-solid p-5", wide ? "max-w-6xl" : "max-w-lg")} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1f3a]/45 p-3" role="dialog" aria-modal aria-label={title} onClick={onClose}>
+      <div className={cn("max-h-[94vh] w-full overflow-auto rounded-2xl border border-line bg-panel-solid p-5 shadow-xl", wide ? "max-w-6xl" : "max-w-lg")} onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose}>

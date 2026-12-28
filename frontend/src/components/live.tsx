@@ -1,4 +1,4 @@
-import { Circle, CirclePause, CirclePlay, Cpu, FlaskConical, Pause, Play, Radio, Square, Wifi, WifiOff } from "lucide-react";
+import { Circle, CirclePause, CirclePlay, Cpu, FlaskConical, Pause, Play, Square, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { can, useAuth } from "../stores/auth";
 import { live, SCALAR_STALE_MS, STALE_MS, useLive, type Scalar } from "../stores/live";
@@ -34,7 +34,7 @@ export function ModeSwitch() {
   const mode = useLive((s) => s.mode);
   const recording = useLive((s) => s.recording.active);
   return (
-    <div className="flex rounded-xl border border-line bg-white/5 p-1" role="radiogroup" aria-label="Acquisition mode">
+    <div className="flex rounded-xl border border-line bg-bg-2 p-1" role="radiogroup" aria-label="Acquisition mode">
       {(["simulation", "hardware"] as const).map((m) => (
         <button
           key={m}
@@ -42,7 +42,7 @@ export function ModeSwitch() {
           aria-checked={mode === m}
           title={recording ? "Switching mode stops the current recording" : undefined}
           onClick={() => mode !== m && live.setMode(m)}
-          className={cn("min-h-9 rounded-lg px-3 text-xs font-medium capitalize", mode === m ? (m === "simulation" ? "bg-violet-400/80 text-[#120a24]" : "bg-emerald text-[#03150e]") : "text-mute")}
+          className={cn("min-h-9 rounded-lg px-3 text-xs font-medium capitalize", mode === m ? (m === "simulation" ? "bg-sim text-on-sim" : "bg-emerald text-on-emerald") : "text-mute")}
         >
           {m}
         </button>
@@ -106,8 +106,8 @@ export function RecordingControls({ experiment = "", defaultName = "" }: { exper
       {!rec.active ? (
         <>
           <Input className="max-w-56" placeholder="Session name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} aria-label="Session name" />
-          <Button variant="danger" icon={Radio} disabled={status !== "open"} onClick={() => live.startRecording(name || `${experiment || "Free"} recording ${new Date().toLocaleString()}`, experiment)}>
-            Start recording
+          <Button variant="primary" disabled={status !== "open"} onClick={() => live.startRecording(name || `${experiment || "Free"} recording ${new Date().toLocaleString()}`, experiment)}>
+            <Circle className="size-2.5 fill-[#e5484d] text-[#e5484d]" aria-hidden /> Start recording
           </Button>
         </>
       ) : (

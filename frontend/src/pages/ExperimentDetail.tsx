@@ -20,10 +20,10 @@ const COMPLIANCE_KEYS: Record<string, string[]> = {
 };
 
 function wireColor(name: string): string {
-  if (/VCC|5V|3V3|\+/.test(name)) return "#f87171";
-  if (/GND/.test(name)) return "#94a3b8";
-  if (/SDA|SCL|D20|D21/.test(name)) return "#60a5fa";
-  return "#22d3ee";
+  if (/VCC|5V|3V3|\+/.test(name)) return "#d93a3a";
+  if (/GND/.test(name)) return "#64748b";
+  if (/SDA|SCL|D20|D21/.test(name)) return "#2f6fd6";
+  return "#0e9294";
 }
 
 export function WiringDiagram({ connections, controller }: { connections: Connection[]; controller: string }) {
@@ -32,9 +32,9 @@ export function WiringDiagram({ connections, controller }: { connections: Connec
   const h = connections.length * rowH + 50;
   return (
     <svg viewBox={`0 0 640 ${h}`} className="w-full max-w-2xl" role="img" aria-label="Wiring diagram">
-      <rect x="10" y="10" width="200" height={h - 20} rx="12" fill="rgb(34 211 238 / 0.08)" stroke="rgb(34 211 238 / 0.5)" />
+      <rect x="10" y="10" width="200" height={h - 20} rx="12" style={{ fill: "color-mix(in srgb, var(--accent) 6%, transparent)", stroke: "color-mix(in srgb, var(--accent) 40%, transparent)" }} />
       <text x="110" y="32" textAnchor="middle" fill="currentColor" fontSize="13" fontWeight="600">Sensor</text>
-      <rect x="430" y="10" width="200" height={h - 20} rx="12" fill="rgb(52 211 153 / 0.08)" stroke="rgb(52 211 153 / 0.5)" />
+      <rect x="430" y="10" width="200" height={h - 20} rx="12" style={{ fill: "color-mix(in srgb, var(--emerald) 6%, transparent)", stroke: "color-mix(in srgb, var(--emerald) 40%, transparent)" }} />
       <text x="530" y="32" textAnchor="middle" fill="currentColor" fontSize="13" fontWeight="600">{controller.split(":")[0].slice(0, 26)}</text>
       {connections.map((c, i) => {
         const y = 60 + i * rowH;
@@ -143,7 +143,7 @@ export default function ExperimentDetail() {
                 <Button size="sm" icon={Copy} onClick={() => navigator.clipboard.writeText(e.firmware_file!.code).then(() => toast("Firmware copied", "success"), () => toast("Clipboard is not available here", "error"))}>Copy</Button>
                 <Button size="sm" icon={Download} onClick={() => saveBlob(new Blob([e.firmware_file!.code], { type: "text/plain" }), e.firmware_file!.name)}>Download</Button>
               </div>
-              <pre className="max-h-96 overflow-auto rounded-xl bg-black/40 p-3 font-mono text-xs leading-5">{e.firmware_file.code}</pre>
+              <pre className="max-h-96 overflow-auto rounded-xl border border-line bg-code p-3 font-mono text-xs leading-5">{e.firmware_file.code}</pre>
               <p className="text-xs text-mute">PlatformIO project: firmware/sensor_examples (see the Documentation page for build and upload steps).</p>
             </Section>
           )}

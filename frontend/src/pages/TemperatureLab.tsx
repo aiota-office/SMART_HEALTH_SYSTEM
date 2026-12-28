@@ -123,7 +123,7 @@ export default function TemperatureLab() {
       <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
         <div className="space-y-4">
           <Card title="Real-time surface temperature (last 2 minutes)" actions={<RecordingControls experiment="bt" defaultName="Body surface temperature" />}>
-            <Waveform channel="TEMP" seconds={120} height={full ? 300 : 220} color="#facc15" />
+            <Waveform channel="TEMP" seconds={120} height={full ? 300 : 220} />
             <p className="mt-1 text-xs text-mute">One averaged point per output line (≈1 per second). Unit °C.</p>
           </Card>
           <Card title="Historical temperature" actions={<>

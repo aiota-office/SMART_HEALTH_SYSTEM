@@ -8,6 +8,7 @@ import { useLive } from "../stores/live";
 import { fmt, measure, saveBlob, toCsv, type Measurements } from "../utils/measure";
 import type { FilterKind } from "../utils/signal";
 import { CHANNELS } from "./LiveMonitor";
+import { cssVar } from "../charts/colors";
 
 const TIMEBASES = [0.5, 1, 2, 4, 8, 15];
 
@@ -62,9 +63,9 @@ export default function Oscilloscope() {
     out.width = Math.max(...canvases.map((c) => c.width));
     out.height = canvases.reduce((s, c) => s + c.height, 0) + 40;
     const ctx = out.getContext("2d")!;
-    ctx.fillStyle = "#070d1a";
+    ctx.fillStyle = cssVar("--panel-solid", "#ffffff");
     ctx.fillRect(0, 0, out.width, out.height);
-    ctx.fillStyle = "#e6eefb";
+    ctx.fillStyle = cssVar("--ink", "#0f2340");
     ctx.font = "20px sans-serif";
     ctx.fillText(`AIOTA oscilloscope · ${sources.join(", ")} · ${mode.toUpperCase()} · ${new Date().toLocaleString()}`, 12, 28);
     let y = 40;

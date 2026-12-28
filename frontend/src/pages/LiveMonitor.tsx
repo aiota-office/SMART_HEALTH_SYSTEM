@@ -7,19 +7,19 @@ import { Badge, Card, Note, PageHeader } from "../components/ui";
 import { useLive } from "../stores/live";
 import { usePrefs } from "../stores/prefs";
 
-export const CHANNELS: { id: string; label: string; color: string; hardware: boolean }[] = [
-  { id: "ECG", label: "ECG", color: "#22d3ee", hardware: true },
-  { id: "EEG", label: "EEG", color: "#a78bfa", hardware: true },
-  { id: "EMG", label: "EMG", color: "#34d399", hardware: true },
-  { id: "EOG", label: "EOG", color: "#fbbf24", hardware: true },
-  { id: "PPG", label: "PPG (pulse wave)", color: "#f472b6", hardware: false },
-  { id: "RESP", label: "Respiration", color: "#2dd4bf", hardware: false },
-  { id: "PCG", label: "PCG (heart sound)", color: "#fb7185", hardware: false },
-  { id: "GSR", label: "GSR", color: "#4ade80", hardware: true },
-  { id: "NIBP", label: "NIBP cuff", color: "#f97316", hardware: false },
-  { id: "BIOZ", label: "Bio-impedance", color: "#60a5fa", hardware: false },
-  { id: "TEMP", label: "Temperature", color: "#facc15", hardware: true },
-  { id: "DUST", label: "Dust (PM)", color: "#94a3b8", hardware: false },
+export const CHANNELS: { id: string; label: string; hardware: boolean }[] = [
+  { id: "ECG", label: "ECG", hardware: true },
+  { id: "EEG", label: "EEG", hardware: true },
+  { id: "EMG", label: "EMG", hardware: true },
+  { id: "EOG", label: "EOG", hardware: true },
+  { id: "PPG", label: "PPG (pulse wave)", hardware: false },
+  { id: "RESP", label: "Respiration", hardware: false },
+  { id: "PCG", label: "PCG (heart sound)", hardware: false },
+  { id: "GSR", label: "GSR", hardware: true },
+  { id: "NIBP", label: "NIBP cuff", hardware: false },
+  { id: "BIOZ", label: "Bio-impedance", hardware: false },
+  { id: "TEMP", label: "Temperature", hardware: true },
+  { id: "DUST", label: "Dust (PM)", hardware: false },
 ];
 
 export default function LiveMonitor() {
@@ -33,10 +33,10 @@ export default function LiveMonitor() {
     <>
       <PageHeader title="Live Health Monitor" subtitle="Up to six channels at once. Waveforms show raw values in the unit reported by the source." icon={HeartPulse} actions={<><ModeSwitch /><PauseButton /></>} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        <VitalCard k="heart_rate" icon={HeartPulse} accent="text-rose-400" />
-        <VitalCard k="spo2" icon={Droplets} accent="text-sky-400" />
+        <VitalCard k="heart_rate" icon={HeartPulse} accent="text-danger" />
+        <VitalCard k="spo2" icon={Droplets} accent="text-accent" />
         <VitalCard k="respiration_rate" icon={Wind} accent="text-teal" />
-        <VitalCard k="temperature" icon={Thermometer} accent="text-amber-400" />
+        <VitalCard k="temperature" icon={Thermometer} accent="text-warn" />
         <VitalCard k="gsr" icon={Zap} accent="text-emerald" />
       </div>
       <Card className="mb-4" title="Channels" actions={<RecordingControls />}>
@@ -70,7 +70,7 @@ export default function LiveMonitor() {
           const c = CHANNELS.find((x) => x.id === id)!;
           return (
             <Card key={id} title={c.label} actions={<><Link to={`/anatomy?source=${id}`} className="text-xs text-accent underline">Show on 3D body</Link>{mode === "simulation" ? <Badge tone="sim">simulated</Badge> : <Badge tone="success">hardware</Badge>}</>}>
-              <Waveform channel={id} color={c.color} seconds={seconds} height={kiosk ? 120 : 160} />
+              <Waveform channel={id} seconds={seconds} height={kiosk ? 120 : 160} />
             </Card>
           );
         })}

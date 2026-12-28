@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 import { usePrefs } from "../stores/prefs";
+import { resolveColor } from "./colors";
 
 interface Series {
   label: string;
@@ -34,7 +35,7 @@ export function LineChart({ x, series, height = 220, xLabel, yLabel, logY, marke
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const palette = [css("--accent"), css("--warn"), css("--emerald"), "#c084fc"];
+    const palette = [css("--accent"), css("--warn"), css("--emerald"), css("--ch-eeg")];
     const axis = { stroke: css("--mute"), grid: { stroke: css("--line") }, ticks: { show: false }, font: "11px Inter Variable", labelFont: "11px Inter Variable" };
     const u = new uPlot(
       {
@@ -46,7 +47,7 @@ export function LineChart({ x, series, height = 220, xLabel, yLabel, logY, marke
           { ...axis, label: xLabel, size: 34 },
           { ...axis, label: yLabel, size: 58 },
         ],
-        series: [{ label: xLabel }, ...series.map((s, i) => ({ label: s.label, stroke: s.color ?? palette[i % 4], width: 1.3, points: { show: false } }))],
+        series: [{ label: xLabel }, ...series.map((s, i) => ({ label: s.label, stroke: s.color ? resolveColor(s.color) : palette[i % 4], width: 1.3, points: { show: false } }))],
         hooks: {
           draw: [
             (p) => {

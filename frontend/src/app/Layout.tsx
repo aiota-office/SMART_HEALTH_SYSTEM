@@ -19,7 +19,7 @@ export function Logo({ small }: { small?: boolean }) {
       <img src="/assets/icon.svg" alt="" className={small ? "size-8" : "size-10"} />
       {!small && (
         <div className="leading-tight">
-          <p className="text-sm font-bold tracking-[0.14em]">AIOTA</p>
+          <p className="text-sm font-bold tracking-[0.14em] text-accent">AIOTA</p>
           <p className="text-[11px] tracking-wide text-mute">SMART HEALTH LAB</p>
         </div>
       )}
@@ -37,7 +37,8 @@ function Toasts() {
           onClick={() => dismiss(t.id)}
           className={cn(
             "rounded-xl border px-3 py-2.5 text-left text-sm shadow-lg",
-            t.tone === "error" ? "border-danger/50 bg-[#2a0d17] text-rose-100" : t.tone === "success" ? "border-emerald/50 bg-[#062319] text-emerald-100" : "border-line bg-panel-solid",
+            "bg-panel-solid text-ink",
+            t.tone === "error" ? "border-danger/40 border-l-4 border-l-danger" : t.tone === "success" ? "border-emerald/40 border-l-4 border-l-emerald" : "border-line",
           )}
         >
           {t.text}
@@ -73,11 +74,11 @@ export function Layout() {
   })).filter((g) => g.items.length);
 
   const sidebar = (
-    <nav aria-label="Main" className="flex h-full flex-col gap-4 overflow-y-auto px-3 py-4">
+    <nav aria-label="Main" className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-5">
       <Logo small={kiosk} />
       {visible.map((g) => (
         <div key={g.group}>
-          {!kiosk && <p className="mb-1 px-2 text-[10px] font-semibold tracking-[0.18em] text-mute uppercase">{t(`nav.${g.group}`)}</p>}
+          {!kiosk && <p className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-[0.12em] text-mute uppercase">{t(`nav.${g.group}`)}</p>}
           <ul className="space-y-0.5">
             {g.items.map((i) => (
               <li key={i.key}>
@@ -88,7 +89,7 @@ export function Layout() {
                     cn(
                       "flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-sm transition-colors",
                       kiosk && "justify-center px-0",
-                      isActive ? "bg-accent/15 text-accent" : "text-mute hover:bg-white/5 hover:text-ink",
+                      isActive ? "bg-accent/10 font-medium text-accent" : "text-mute hover:bg-hover hover:text-ink",
                     )
                   }
                 >
@@ -105,7 +106,7 @@ export function Layout() {
 
   return (
     <div className="flex h-full">
-      <aside className={cn("glass hidden shrink-0 border-r border-line md:block", kiosk ? "w-[72px]" : "w-64")}>{sidebar}</aside>
+      <aside className={cn("hidden shrink-0 border-r border-line bg-panel md:block", kiosk ? "w-[72px]" : "w-64")}>{sidebar}</aside>
       <AnimatePresence>
         {open && (
           <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} className="fixed inset-y-0 left-0 z-40 w-72 border-r border-line bg-panel-solid md:hidden">
@@ -114,7 +115,7 @@ export function Layout() {
         )}
       </AnimatePresence>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass z-30 flex min-h-14 items-center gap-2 border-b border-line px-3">
+        <header className="z-30 flex min-h-16 items-center gap-2 border-b border-line bg-panel px-4">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
@@ -131,14 +132,14 @@ export function Layout() {
             </Button>
           </div>
         </header>
-        <main className={cn("flex-1 overflow-y-auto", kiosk ? "p-3" : "p-4 lg:p-6")}>
+        <main className={cn("flex-1 overflow-y-auto", kiosk ? "p-3" : "p-4 lg:p-8")}>
           <ErrorBoundary resetKey={location.pathname}>
             <Suspense fallback={<Loading rows={4} />}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>
         </main>
-        <footer className="border-t border-line px-3 py-1.5 text-center text-[11px] text-mute">{t("disclaimer")}</footer>
+        <footer className="border-t border-line bg-panel px-3 py-2 text-center text-[11px] text-mute">{t("disclaimer")}</footer>
       </div>
       <Toasts />
     </div>

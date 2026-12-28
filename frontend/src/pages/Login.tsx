@@ -41,7 +41,7 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center scope-grid p-4">
+    <div className="flex min-h-full items-center justify-center p-4">
       <div className="glass w-full max-w-md rounded-2xl border border-line p-6">
         <div className="mb-6">
           <Logo />

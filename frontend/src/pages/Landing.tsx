@@ -16,11 +16,11 @@ export default function Landing() {
   const token = useAuth((s) => s.token);
   if (token) return <Navigate to="/dashboard" replace />;
   return (
-    <div className="min-h-full scope-grid">
+    <div className="min-h-full">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-8 lg:py-14">
         <header className="flex items-center justify-between">
           <Logo />
-          <Link to="/login" className="min-h-11 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-[#04111f]">
+          <Link to="/login" className="min-h-11 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-on-accent">
             Sign in
           </Link>
         </header>

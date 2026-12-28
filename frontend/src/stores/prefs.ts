@@ -22,7 +22,7 @@ export const DEFAULT_WIDGETS = ["vitals", "waves", "status", "devices", "recent"
 export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
-      theme: "dark",
+      theme: "light",
       language: "en",
       reducedMotion: false,
       kiosk: isKioskScreen,
@@ -32,6 +32,14 @@ export const usePrefs = create<Prefs>()(
       hiddenWidgets: [],
       update: (p) => set(p),
     }),
-    { name: "aiota-prefs" },
+    {
+      name: "aiota-prefs",
+      // v2 made the light navy design the default: move everyone to it once; Settings can switch back to dark.
+      version: 2,
+      migrate: (stored, version) => {
+        const prefs = (stored ?? {}) as Partial<Prefs>;
+        return version < 2 ? { ...prefs, theme: "light" } : prefs;
+      },
+    },
   ),
 );

@@ -126,7 +126,7 @@ export default function BiosignalLab() {
         <div className="space-y-4">
           <Card title={view ? `Live ${view.channel === "EMG_RMS" ? "EMG activity (AC RMS)" : view.channel} — raw ADC counts` : "Live signal"}
             actions={board && <RecordingControls key={`${board}-${exgMode}`} experiment={experimentFor(board, exgMode)} defaultName={`${board === "BIOAMP_EXG" ? `BioAmp ${exgMode}` : BOARDS[board].label} session`} />}>
-            {view ? <Waveform channel={view.channel} seconds={view.seconds} height={full ? 360 : 260} color="#22d3ee" /> : (
+            {view ? <Waveform channel={view.channel} seconds={view.seconds} height={full ? 360 : 260} /> : (
               <div className="flex h-64 items-center justify-center text-sm text-mute">Connect a board to see its signal.</div>
             )}
             <p className="mt-1 text-xs text-mute">

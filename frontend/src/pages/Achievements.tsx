@@ -25,7 +25,7 @@ export default function Achievements() {
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
         <Card title="Level">
           <p className="text-4xl font-semibold">{level}</p>
-          <div className="mt-2 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, (100 * (xp - prev)) / (next - prev))}%` }} /></div>
+          <div className="mt-2 h-2 rounded-full bg-line"><div className="h-2 rounded-full bg-accent" style={{ width: `${Math.min(100, (100 * (xp - prev)) / (next - prev))}%` }} /></div>
           <p className="mt-1 text-xs text-mute">{xp} XP · {next - xp} XP to level {level + 1}</p>
         </Card>
         <Card title="Streak"><p className="text-4xl font-semibold">{progress.data?.streak_days ?? 0}</p><p className="text-xs text-mute">consecutive days with a learning activity</p></Card>
@@ -53,7 +53,7 @@ export default function Achievements() {
         </Card>
         <Card title="Class leaderboard">
           {board.data?.enabled ? (
-            <ol className="space-y-1">{board.data.rows.map((r, i) => <li key={r.username} className="flex justify-between rounded-lg px-2 py-1.5 text-sm odd:bg-white/5"><span>{i + 1}. {r.username}</span><span>{r.xp} XP</span></li>)}</ol>
+            <ol className="space-y-1">{board.data.rows.map((r, i) => <li key={r.username} className="flex justify-between rounded-lg px-2 py-1.5 text-sm odd:bg-bg-2"><span>{i + 1}. {r.username}</span><span>{r.xp} XP</span></li>)}</ol>
           ) : <Note>The leaderboard is off. An administrator can enable it; it only ever shows your own batch.</Note>}
         </Card>
       </div>

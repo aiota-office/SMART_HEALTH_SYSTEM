@@ -31,10 +31,10 @@ interface Health {
 }
 
 const WAVES = [
-  { channel: "ECG", label: "ECG", color: "#22d3ee" },
-  { channel: "EEG", label: "EEG", color: "#a78bfa" },
-  { channel: "EMG", label: "EMG", color: "#34d399" },
-  { channel: "EOG", label: "EOG", color: "#fbbf24" },
+  { channel: "ECG", label: "ECG" },
+  { channel: "EEG", label: "EEG" },
+  { channel: "EMG", label: "EMG" },
+  { channel: "EOG", label: "EOG" },
 ];
 
 const WIDGET_NAMES: Record<string, string> = {
@@ -120,10 +120,10 @@ export default function Dashboard() {
   const widgets: Record<string, React.ReactNode> = {
     vitals: (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        <VitalCard k="heart_rate" icon={HeartPulse} accent="text-rose-400" />
-        <VitalCard k="spo2" icon={Droplets} accent="text-sky-400" />
+        <VitalCard k="heart_rate" icon={HeartPulse} accent="text-danger" />
+        <VitalCard k="spo2" icon={Droplets} accent="text-accent" />
         <VitalCard k="respiration_rate" icon={Wind} accent="text-teal" />
-        <VitalCard k="temperature" icon={Thermometer} accent="text-amber-400" />
+        <VitalCard k="temperature" icon={Thermometer} accent="text-warn" />
         <VitalCard k="gsr" icon={Zap} accent="text-emerald" />
       </div>
     ),
@@ -131,7 +131,7 @@ export default function Dashboard() {
       <div className="grid gap-3 lg:grid-cols-2">
         {WAVES.map((w) => (
           <Card key={w.channel} title={w.label} actions={<Button size="sm" variant="ghost" icon={Maximize2} aria-label={`Full screen ${w.label}`} onClick={() => setFull(w.channel)} />}>
-            <Waveform channel={w.channel} color={w.color} height={prefs.kiosk ? 110 : 140} seconds={5} />
+            <Waveform channel={w.channel} height={prefs.kiosk ? 110 : 140} seconds={5} />
           </Card>
         ))}
       </div>

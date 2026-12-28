@@ -4,6 +4,7 @@ import { buffers, useChannels, useLive } from "../stores/live";
 import { usePrefs } from "../stores/prefs";
 import { applyFilter, decimate, FilterError, findTrigger, type DisplayFilter } from "../utils/signal";
 import { cn } from "../components/ui";
+import { channelColor, cssVar, resolveColor } from "./colors";
 
 export interface WaveformHandle {
   /** The samples currently on screen (after filtering), oldest first. */
@@ -22,10 +23,6 @@ interface Props {
   yRange?: [number, number] | null;
   cursors?: [number, number] | null;
   className?: string;
-}
-
-function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#8fa3c2";
 }
 
 export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
@@ -53,7 +50,7 @@ export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const stroke = color ?? cssVar("--accent");
+    const stroke = resolveColor(color ?? channelColor(channel) ?? "var(--accent)");
     const axis = { stroke: cssVar("--mute"), grid: { stroke: cssVar("--line"), width: 1 }, ticks: { show: false }, font: "11px Inter Variable" };
     const u = new uPlot(
       {
@@ -161,7 +158,7 @@ export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
     <div className={cn("relative scope-grid rounded-xl", className)} style={{ minHeight: height }}>
       <div ref={host} aria-label={`${channel} waveform${unit ? ` in ${unit}` : ""}${source ? `, ${source} data` : ""}`} role="img" />
       {state === "ok" && source && (
-        <span className={cn("pointer-events-none absolute top-1 right-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", source === "simulation" ? "bg-violet-400/20 text-violet-700 dark:text-violet-300" : "bg-emerald/20 text-emerald")}>
+        <span className={cn("pointer-events-none absolute top-1 right-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", source === "simulation" ? "bg-sim/10 text-sim" : "bg-emerald/10 text-emerald")}>
           {source === "simulation" ? "SIMULATED" : "HARDWARE"} · {unit}
         </span>
       )}

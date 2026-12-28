@@ -82,7 +82,7 @@ export default function Faculty() {
       <Modal open={!!review} onClose={() => setReview(null)} title={`Review session #${review?.id}`}>
         {review && (
           <div className="space-y-3">
-            <pre className="max-h-60 overflow-auto rounded-xl bg-white/5 p-3 text-sm whitespace-pre-wrap">{review.observations || "No observations submitted."}</pre>
+            <pre className="max-h-60 overflow-auto rounded-xl bg-bg-2 p-3 text-sm whitespace-pre-wrap">{review.observations || "No observations submitted."}</pre>
             <Label>Remarks<Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Label>
             <Label>Grade (0–100)<Input type="number" min={0} max={100} value={grade} onChange={(e) => setGrade(e.target.value)} /></Label>
             <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Save review</Button>
