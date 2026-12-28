@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from .acquisition.hub import hub
 from .acquisition.serial_service import serial_service
-from .api import auth, devices, hardware, lab, learning, ws
+from .api import auth, devices, firmware, hardware, lab, learning, ws
 from .core.config import ROOT, get_settings
 from .core.db import SessionLocal, get_db
 from .core.security import audit, current_user, require
@@ -64,7 +64,7 @@ async def guard(request: Request, call_next):
 
 
 api = APIRouter(prefix="/api/v1")
-for module in (auth, devices, hardware, lab, learning):
+for module in (auth, devices, firmware, hardware, lab, learning):
     api.include_router(module.router)
 
 SETTING_KEYS = {"leaderboard"}

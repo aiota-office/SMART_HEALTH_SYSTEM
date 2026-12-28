@@ -14,3 +14,6 @@ secrets.h
 .claude/
 infrastructure/mosquitto/passwd
 wifi_secrets.h
+
+# Firmware build projects (scripts/build_firmware.py); the images in firmware/images are committed
+firmware/.build/

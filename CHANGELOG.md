@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — Board kit 2026-12, firmware upload from the website
+
+- Firmware for the seven board types of the Smart Health IoT kit replaces the four older sketches in
+  `firmware/esp32_boards/`: SH-TEMP-001 (MLX90614 on ESP32), SH-OXI-001 (DFRobot SEN0518), SH-GSR-001, SH-EMG-001
+  (firmware 4.1, GPIO34), SH-ECG-001 (V2, 100-sample frames), SH-EXG-001/002 (BioAmp), SH-RESP-001 (MR60BHA2 radar on a
+  XIAO ESP32-C6).
+- Adapters: the MLX90614 adapter also reads the ESP32 `MLX90614-DCC` format (object temperature kept as `surface_c`);
+  GSR accepts lines without `gpio`/`attenuation_db`; new SEN0518 (heart rate, SpO₂) and MR60BHA2 (breathing rate, radar
+  heart rate, distance; kept apart from the optical heart rate) adapters. Missing values stay unavailable.
+- **Firmware Upload page** (`/firmware`, admin and faculty, permission `firmware.flash`): choose the sensor and a USB
+  port, upload a bundled image with esptool (pinned 5.6.0), watch progress, then connect. Only images in
+  `firmware/images/manifest.json` with a matching SHA-256 can be written, only to USB ports, one at a time.
+- `scripts/build_firmware.py` builds the images (PlatformIO, pioarduino 55.03.35 / Arduino-ESP32 3.3.5, Huge APP
+  partitions) into `firmware/images/`.
+- Wi-Fi v2 (`aiota_wifi.h`): every sketch can join Wi-Fi; the network is stored on the board over USB from the website
+  (`WIFI:` commands short enough for every sketch's parser), never over Wi-Fi and never logged by the server.
+- Biosignal Lab shows value tiles for the oximeter and radar boards.
+
 ## Unreleased — Light navy design
 
 - Light design is now the default: white cards on a light-neutral page, navy primary, teal and green accents.

@@ -74,7 +74,7 @@ export default function TemperatureLab() {
   const intervals = arrivals.current.slice(1).map((t, i) => t - arrivals.current[i]);
   const rate = intervals.length >= 2 ? 1000 / (intervals.reduce((a, b) => a + b, 0) / intervals.length) : null;
   const active = calibration.data?.find((c) => c.active);
-  const sourceLabel = reading?.mode === "simulation" ? (mode === "hardware" ? "mock USB device (simulated)" : "simulator") : "MLX90614 over USB";
+  const sourceLabel = reading?.mode === "simulation" ? (mode === "hardware" ? "mock USB device (simulated)" : "simulator") : `MLX90614 via ${reading?.device_id ?? "serial"}`;
 
   const save = useMutation({
     mutationFn: (sid: number) => patch<{ xp_gained: number }>(`/sessions/${sid}`, {
@@ -93,7 +93,7 @@ export default function TemperatureLab() {
     <div ref={box} className={full ? "h-full overflow-y-auto bg-bg p-4" : ""}>
       <PageHeader
         title="Body Surface Temperature — MLX90614"
-        subtitle="Live infrared skin-surface temperature from the DFRobot Gravity MLX90614-DCC on an Arduino Mega over USB."
+        subtitle="Live infrared skin-surface temperature from the DFRobot Gravity MLX90614-DCC on an Arduino Mega (USB) or an ESP32 board SH-TEMP-001 (USB, Bluetooth or Wi-Fi)."
         icon={Thermometer}
         actions={<>
           <ModeBadge large />

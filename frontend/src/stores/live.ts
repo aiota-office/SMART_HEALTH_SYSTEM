@@ -32,6 +32,8 @@ export interface HardwareStatus {
   transport: "usb" | "mqtt";
   link?: "usb" | "bluetooth" | "wifi" | "mock" | null;
   wifi_address?: string | null;
+  /** The board's last {"type":"wifi_status"} report (Wi-Fi network stored in its NVS). */
+  wifi_status?: { configured: boolean; ssid: string; connected: boolean; ip: string | null; port: number; token_required: boolean } | null;
   port: string | null;
   baud: number | null;
   device_uid: string | null;

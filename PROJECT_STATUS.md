@@ -1,4 +1,4 @@
-# Project status — v0.5.0 (2026-12-24)
+# Project status — v0.5.0 + board kit 2026-12 (2026-12-28)
 
 ✅ implemented and tested in software · 🟡 partial · ⬜ not done · 🔌 needs physical hardware to validate
 
@@ -6,7 +6,7 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend (pytest) | `pytest backend/tests` | **110 passed** (incl. 58 hardware tests with mock serial sources and exact board formats) |
+| Backend (pytest) | `pytest` in `backend/` | **147 passed** (incl. hardware tests with mock serial sources and the exact kit board lines, firmware-upload tests with a fake esptool) |
 | Frontend type check | `npx tsc --noEmit` (strict) | **passed** |
 | Frontend unit (Vitest) | `npx vitest run` | **23 passed** (signal utilities, anatomy sources) |
 | Frontend production build | `npx vite build` | **passed** |
@@ -36,12 +36,15 @@ RMS, EEG band power, respiration rate, quality flags, sequence wraparound, anti-
 | mlx90614 | Mega 2560 | ✅ |
 | max30102 | Mega 2560 | ✅ RAM 489 B, flash 7.8 kB (needed the DFRobot_RTU library, now declared) |
 | esp32 (gateway) | ESP32 dev | ✅ RAM 46 kB (14 %), flash 761 kB (58 %) |
-| esp32_boards ECG / EMG / GSR / BioAmp (Bluetooth only, as before) | ESP32 dev, default partition | ✅ all four, flash 1.10–1.11 MB of 1.31 MB |
-| esp32_boards ECG / EMG / GSR / BioAmp with Wi-Fi (`wifi_secrets.h`) | ESP32 dev, huge_app partition | ✅ all four, flash 1.55–1.56 MB of 3.1 MB |
 | mlx90614_json | Mega 2560 | ✅ RAM 514 B, flash 8.1 kB (not yet flashed to the board) |
-| mr60bha2 | XIAO ESP32C6 | ⬜ not verified — the ESP32-C6 toolchain download from GitHub timed out; library API also unverified |
+| mr60bha2 (old Mega/C6 example) | XIAO ESP32C6 | ⬜ superseded by the kit's MR60BHA2_Standalone sketch below |
+| **Website images** (`scripts/build_firmware.py`, PlatformIO 6.2.0, pioarduino 55.03.35 = Arduino-ESP32 3.3.5, huge_app, Wi-Fi v2 helper) | see below | ✅ all 8 compiled 2026-12-28; merged images checked: bootloader at 0x1000 (C6: 0x0), partition table at 0x8000, app at 0x10000 |
+| ↳ SH-TEMP-001, SH-OXI-001 | ESP32 dev | ✅ app 1.70 MB of 3.1 MB (54 %), RAM 20 % |
+| ↳ SH-GSR-001, SH-EMG-001, SH-ECG-001 | ESP32 dev | ✅ app 1.68–1.69 MB (54 %), RAM 20 % |
+| ↳ SH-EXG-001, SH-EXG-002 (same sketch, device id set at build time) | ESP32 dev | ✅ app 1.68 MB (54 %); each image contains only its own id |
+| ↳ SH-RESP-001 | XIAO ESP32-C6 | ✅ app 1.39 MB (44 %), RAM 16 % (failed on core 4.0, which removed `BLEDevice.h`) |
 
-Only the user's own MLX90614 firmware has run on a physical board so far; the project's firmware projects are compile-checked only.
+Only the user's own MLX90614 firmware and the earlier GSR board sketch (USB and Bluetooth) have run on a physical board so far. The website images are compile-checked only: none has been flashed to a board yet.
 
 ## Feature checklist
 
@@ -62,7 +65,9 @@ Only the user's own MLX90614 firmware has run on a physical board so far; the pr
 | Grove GSR ESP32 board over USB | ✅ | **tested with the physical board** (COM3): identification, READ, Start/Stop, 81 readings, 0 errors |
 | ESP32 ECG, EMG and BioAmp EXG boards | ✅ 🔌 | tested with exact firmware lines and a mock board; physical boards not yet tested |
 | Bluetooth (outgoing/incoming port labelling) and Wi-Fi (TCP) links | ✅ ✅ (Bluetooth) | **Bluetooth tested on 2026-12-24 with the physical SH-GSR-001 board on COM19**: connect, START, 14+ readings, 0 errors, waveform drawn. The GSR sensor read ADC 0 (input at 0 V, "low limit") during that test, so only the link was verified, not the sensor signal. Unreachable board (SH-EXG-001 off, COM16) gives a clear error after one retry. Wi-Fi tested only with a local TCP stand-in board |
-| MAX30102, MR60BHA2 | 🔌 | adapters registered as planned; readings rejected until implemented |
+| Board kit 2026-12 (SH-TEMP-001 MLX90614, SH-OXI-001 SEN0518, SH-GSR-001, SH-EMG-001 Grove v4.1, SH-ECG-001 V2, SH-EXG-001/002 BioAmp, SH-RESP-001 MR60BHA2 radar) | ✅ 🔌 | adapters tested with the exact firmware lines from the kit sketches and a mock board; SEN0518 and radar values are labelled module-reported (unvalidated). New kit sketches not yet run on a physical board through the website |
+| Firmware upload from the website (`/firmware`, admin + faculty) | ✅ 🔌 | esptool 5.6.0 driven by the backend, image checksums verified, port released before flashing, Wi-Fi credentials set over USB and stored only on the board; tested with a fake esptool and mock serial only. **No board has been flashed from the website yet** |
+| MAX30102 | 🔌 | adapter registered as planned; readings rejected until implemented |
 | Device management, serial + MQTT acquisition | ✅ 🔌 | MQTT with real ESP32 untested |
 | Calibration center | ✅ 🔌 | no sensor calibrated yet |
 | Recording, playback, compare, delete, storage | ✅ | |

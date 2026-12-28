@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import schemas
 from ..acquisition import adapters, ports as port_info
+from ..acquisition.flasher import flasher
 from ..acquisition.readings import history
 from ..acquisition.serial_service import serial_service
 from ..core.db import get_db
@@ -36,6 +37,8 @@ def status(user: User = Depends(current_user)):
 
 @router.post("/connect")
 def connect(data: schemas.SerialStart, user: User = Depends(require("hardware.connect")), db: Session = Depends(get_db)):
+    if flasher.busy_port and flasher.busy_port.upper() == data.port.upper():
+        raise HTTPException(409, f"Firmware is being uploaded to {data.port}; connect when the upload has finished.")
     try:
         result = serial_service.connect(data.port, data.baud)
     except (serial.SerialException, OSError, ValueError) as exc:
@@ -62,6 +65,19 @@ def command(data: schemas.HardwareCommand, user: User = Depends(require("hardwar
     except (RuntimeError, serial.SerialException, OSError) as exc:
         raise HTTPException(409, str(exc)) from exc
     audit(db, user, "hardware.command", f"{data.command} -> {result.get('port')}")
+    return result
+
+
+@router.post("/wifi")
+def wifi(data: schemas.WifiSetup, user: User = Depends(require("firmware.flash")), db: Session = Depends(get_db)):
+    """Store, clear or query the connected board's Wi-Fi network (USB only; credentials are not logged)."""
+    try:
+        result = serial_service.wifi_setup(data.action, data.ssid, data.password, data.token)
+    except serial.SerialTimeoutException as exc:
+        raise HTTPException(504, "The board did not accept the Wi-Fi setup") from exc
+    except (RuntimeError, serial.SerialException, OSError) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    audit(db, user, "hardware.wifi", f"{data.action} -> {result.get('port')}")  # never the network name or password
     return result
 
 

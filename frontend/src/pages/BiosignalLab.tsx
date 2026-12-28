@@ -11,17 +11,24 @@ import { post } from "../services/api";
 import { useLive, type HardwareStatus } from "../stores/live";
 import { fmt } from "../utils/measure";
 
-type Board = "DFROBOT_ECG" | "GROVE_EMG" | "GROVE_GSR" | "BIOAMP_EXG";
+type Board = "DFROBOT_ECG" | "GROVE_EMG" | "GROVE_GSR" | "BIOAMP_EXG" | "SEN0518" | "MR60BHA2";
+/** Boards that report values (computed by the sensor module) instead of a raw waveform. */
+const VALUE_BOARDS: Partial<Record<Board, [string, string, string][]>> = {
+  SEN0518: [["heart_rate_bpm", "Heart rate", "bpm"], ["spo2_pct", "SpO₂", "%"]],
+  MR60BHA2: [["breaths_per_min", "Breathing rate", "br/min"], ["heart_rate_bpm", "Heart rate (radar)", "bpm"], ["distance_m", "Distance", "m"]],
+};
 const EXG_MODES = ["ECG", "EEG", "EMG", "EOG"] as const;
 const EXG_RATE: Record<string, number> = { ECG: 500, EEG: 250, EMG: 1000, EOG: 250 };
 /** Highest ADC count (of 4095) at or below which the input is treated as sitting at 0 V. */
 const FLAT_MAX = 8;
 
 const BOARDS: Record<Board, { label: string; id: string; pin: string; note: string }> = {
-  DFROBOT_ECG: { label: "DFRobot SEN0213 ECG", id: "SH-ECG-001", pin: "GPIO34 via 2.2 kΩ / 10 kΩ divider", note: "25 raw samples per line at 250 Hz." },
-  GROVE_EMG: { label: "Grove EMG Detector", id: "SH-EMG-001", pin: "GPIO35", note: "Window statistics every 250 ms; the trace is the AC-RMS activity trend, not the raw EMG." },
+  DFROBOT_ECG: { label: "DFRobot SEN0213 ECG", id: "SH-ECG-001", pin: "GPIO34 via 2.2 kΩ / 10 kΩ divider", note: "Raw samples at 250 Hz (100 per line with firmware V2)." },
+  GROVE_EMG: { label: "Grove EMG Detector", id: "SH-EMG-001", pin: "GPIO34 (firmware 4.1)", note: "Window statistics every 250 ms; the trace is the AC-RMS activity trend, not the raw EMG." },
   GROVE_GSR: { label: "Grove GSR", id: "SH-GSR-001", pin: "GPIO34", note: "Mean of 50 samples ≈5 times a second. Not converted to microsiemens." },
   BIOAMP_EXG: { label: "BioAmp EXG Pill", id: "SH-EXG-001", pin: "GPIO34 via 2 kΩ / 1 kΩ divider", note: "Choose ECG, EEG, EMG or EOG, then Start." },
+  SEN0518: { label: "DFRobot SEN0518 oximeter module", id: "SH-OXI-001", pin: "I2C SDA 21, SCL 22", note: "Heart rate and SpO₂ computed by the module itself, about every 4 s. Not validated." },
+  MR60BHA2: { label: "Seeed MR60BHA2 radar (XIAO ESP32-C6)", id: "SH-RESP-001", pin: "Radar UART, USB to the PC", note: "Breathing rate, heart rate and distance as reported by the radar, once a second. Not validated." },
 };
 
 const LABELS: Record<string, [string, string?]> = {
@@ -36,6 +43,8 @@ const LABELS: Record<string, [string, string?]> = {
   input_voltage_v: ["ADC input (mean)", "V"], sensor_output_v: ["Sensor output", "V"],
   adc_input_v_last_est: ["ADC input (last, est.)", "V"], sensor_output_v_last_est: ["Sensor output (last, est.)", "V"],
   attenuation_db: ["ADC attenuation", "dB"],
+  heart_rate_bpm: ["Heart rate (reported)", "bpm"], spo2_pct: ["SpO₂ (reported)", "%"],
+  breaths_per_min: ["Breathing rate (reported)", "br/min"], distance_m: ["Distance", "m"],
 };
 
 function flatten(data: Record<string, unknown> | undefined): [string, unknown][] {
@@ -49,15 +58,16 @@ function flatten(data: Record<string, unknown> | undefined): [string, unknown][]
 }
 
 function statusTone(s: unknown): "success" | "warn" | "neutral" {
-  return s === "RAW_ACQUISITION" ? "success" : typeof s === "string" ? "warn" : "neutral";
+  return s === "RAW_ACQUISITION" || s === "REPORTED" || s === "RATES_RECEIVED" ? "success" : typeof s === "string" ? "warn" : "neutral";
 }
 
 function experimentFor(board: Board, mode: string): string {
   if (board === "BIOAMP_EXG") return mode.toLowerCase();
-  return { DFROBOT_ECG: "ecg", GROVE_EMG: "emg", GROVE_GSR: "gsr" }[board] ?? "";
+  return ({ DFROBOT_ECG: "ecg", GROVE_EMG: "emg", GROVE_GSR: "gsr", SEN0518: "spo2" } as Partial<Record<Board, string>>)[board] ?? "";
 }
 
-function channelFor(board: Board, mode: string): { channel: string; seconds: number } {
+function channelFor(board: Board, mode: string): { channel: string; seconds: number } | null {
+  if (VALUE_BOARDS[board]) return null;
   if (board === "DFROBOT_ECG") return { channel: "ECG", seconds: 5 };
   if (board === "GROVE_EMG") return { channel: "EMG_RMS", seconds: 30 };
   if (board === "GROVE_GSR") return { channel: "GSR", seconds: 60 };
@@ -124,13 +134,30 @@ export default function BiosignalLab() {
       </div>
       <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
         <div className="space-y-4">
-          <Card title={view ? `Live ${view.channel === "EMG_RMS" ? "EMG activity (AC RMS)" : view.channel} — raw ADC counts` : "Live signal"}
+          <Card title={view ? `Live ${view.channel === "EMG_RMS" ? "EMG activity (AC RMS)" : view.channel} — raw ADC counts` : board && VALUE_BOARDS[board] ? `Live values — ${BOARDS[board].label}` : "Live signal"}
             actions={board && <RecordingControls key={`${board}-${exgMode}`} experiment={experimentFor(board, exgMode)} defaultName={`${board === "BIOAMP_EXG" ? `BioAmp ${exgMode}` : BOARDS[board].label} session`} />}>
-            {view ? <Waveform channel={view.channel} seconds={view.seconds} height={full ? 360 : 260} /> : (
+            {view ? <Waveform channel={view.channel} seconds={view.seconds} height={full ? 360 : 260} /> : board && VALUE_BOARDS[board] ? (
+              <div className="grid gap-3 sm:grid-cols-3">
+                {VALUE_BOARDS[board]!.map(([key, label, unit]) => {
+                  const v = fresh ? reading?.data[key] : undefined;
+                  return (
+                    <div key={key} className="rounded-xl border border-line bg-bg-2 p-4">
+                      <p className="text-xs text-mute">{label}</p>
+                      <p className="mt-1 font-mono text-3xl font-semibold text-ink">
+                        {typeof v === "number" ? fmt(v, 4) : <span className="text-lg text-mute">unavailable</span>}
+                        {typeof v === "number" && <span className="ml-1 text-sm font-normal text-mute">{unit}</span>}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
               <div className="flex h-64 items-center justify-center text-sm text-mute">Connect a board to see its signal.</div>
             )}
             <p className="mt-1 text-xs text-mute">
-              Uncalibrated 12-bit ADC counts (0–4095) as sent by the firmware ("calibration":"UNVALIDATED"). No millivolt or microsiemens values are derived.
+              {board && VALUE_BOARDS[board]
+                ? `${BOARDS[board].note} A missing value is shown as unavailable, never as zero.`
+                : <>Uncalibrated 12-bit ADC counts (0–4095) as sent by the firmware ("calibration":"UNVALIDATED"). No millivolt or microsiemens values are derived.</>}
               {board === "BIOAMP_EXG" && ` ${exgMode} at ${EXG_RATE[exgMode]} Hz.`}
             </p>
           </Card>

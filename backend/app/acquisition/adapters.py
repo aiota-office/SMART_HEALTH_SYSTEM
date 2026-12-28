@@ -40,6 +40,38 @@ class MLX90614Reading(BaseModel):
         return self
 
 
+class MLX90614DccReading(BaseModel):
+    """ESP32 firmware SH_MLX90614 (SH-TEMP-001): one SMBus-checked reading per second after START.
+
+    object_c / object_f are stored as surface_c / surface_f, the names the Temperature Lab and its history use.
+    On an I2C or checksum error the firmware sends null values with the error as status.
+    """
+
+    model_config = ConfigDict(extra="ignore", allow_inf_nan=False)
+    type: Literal["measurement"]
+    device_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_\-]{0,63}$")
+    sensor: Literal["MLX90614-DCC"]
+    sequence: StrictInt = Field(ge=0)
+    uptime_ms: StrictInt = Field(ge=0)
+    ambient_c: float | None = Field(ge=-40, le=125)
+    surface_c: float | None = Field(validation_alias="object_c", ge=-70, le=380)
+    surface_f: float | None = Field(validation_alias="object_f", ge=-94, le=716)
+    status: str = Field(max_length=40)
+    calibration: str = Field(default="UNVALIDATED", max_length=20)
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        values = (self.ambient_c, self.surface_c, self.surface_f)
+        if self.status == "OK":
+            if any(v is None for v in values):
+                raise ValueError("status OK but a temperature is null")
+            if abs(self.surface_f - (self.surface_c * 9 / 5 + 32)) > 0.05:
+                raise ValueError("object_f does not match object_c")
+        elif any(v is not None for v in values):
+            raise ValueError(f"status {self.status} but temperatures are present")
+        return self
+
+
 @dataclass
 class SensorAdapter:
     sensor: str
@@ -85,6 +117,13 @@ def _number(text: str) -> float:
 
 
 class MLX90614Adapter(SensorAdapter):
+    """Arduino Mega JSON/text firmware ("MLX90614") and the ESP32 SH-TEMP-001 firmware ("MLX90614-DCC")."""
+
+    def parse(self, obj):
+        if obj.get("sensor") == "MLX90614-DCC" or str(obj.get("device_id", "")).upper().startswith("SH-TEMP-"):
+            return MLX90614DccReading.model_validate(obj)
+        return MLX90614Reading.model_validate(obj)
+
     # Labels printed by the "status block" firmware variant (one block per output, separated by dashes).
     TEXT_REQUIRED = ("Ambient Temperature", "Surface Temperature C", "Surface Temperature F", "Minimum Temperature",
                      "Maximum Temperature", "Reading Variation", "Reading Stability", "Thermal Status", "Samples Collected")
@@ -111,8 +150,26 @@ class MLX90614Adapter(SensorAdapter):
             return None
 
     def messages(self, reading, *, device_id, mode, received_at, seq):
-        r: MLX90614Reading = reading  # type: ignore[assignment]
         stamp = received_at.isoformat() + "Z"
+        if isinstance(reading, MLX90614DccReading):
+            r2 = reading
+            ok = r2.status == "OK"
+            out = [
+                {"type": "sensor_reading", "sensor": self.sensor, "sensor_uid": self.sensor_uid, "device_id": device_id,
+                 "mode": mode, "received_at": stamp, "seq": seq, "data": r2.model_dump()},
+                # A failed read is shown as unavailable, never as an old or zero value.
+                {"type": "scalars", "mode": mode, "device_id": device_id, "values": {
+                    "temperature": {"value": r2.surface_c, "unit": "degC", "quality": "valid" if ok else "invalid",
+                                    "source": "MLX90614 object (IR), ESP32"},
+                    "ambient_temperature": {"value": r2.ambient_c, "unit": "degC", "quality": "valid" if ok else "invalid",
+                                            "source": "MLX90614 ambient"},
+                }},
+            ]
+            if ok:
+                out.append({"type": "waveform", "channel": "TEMP", "fs": 1.0, "unit": "degC", "samples": [r2.surface_c],
+                            "seq": seq, "mode": mode, "device_id": device_id, "valid": True})
+            return out
+        r: MLX90614Reading = reading  # type: ignore[assignment]
         quality = "valid" if r.stable and r.warmed_up else "poor"
         return [
             {"type": "sensor_reading", "sensor": self.sensor, "sensor_uid": self.sensor_uid, "device_id": device_id,
@@ -153,8 +210,9 @@ def find_for(obj: dict) -> SensorAdapter | None:
 
 register(MLX90614Adapter(
     sensor="MLX90614", title="DFRobot Gravity MLX90614-DCC infrared thermometer", sensor_type="TEMP", interface="I2C 0x5A",
-    sensor_uid="temp-001", status="available", model=MLX90614Reading,
-    note="Skin surface temperature by infrared. This is not core body temperature.",
+    sensor_uid="temp-001", status="available", model=MLX90614Reading, aliases=("MLX90614-DCC",), device_prefixes=("SH-TEMP-",),
+    commands=("START", "STOP", "STATUS", "HELP", "READ"),
+    note="Skin surface temperature by infrared. This is not core body temperature. Arduino Mega (USB) or ESP32 SH-TEMP-001.",
     fields={"ambient_c": "degC", "surface_c": "degC", "surface_f": "degF", "minimum_c": "degC", "maximum_c": "degC",
             "variation_c": "degC", "stable": "bool", "warmed_up": "bool", "samples": "count"},
 ))
@@ -259,7 +317,7 @@ class GroveEMGReading(_Board):
 
 class GroveGSRReading(_Board):
     sensor: Literal["GROVE_GSR"]
-    gpio: StrictInt = Field(ge=0, le=39)
+    gpio: StrictInt | None = Field(default=None, ge=0, le=39)
     sequence: StrictInt = Field(ge=0)
     uptime_ms: StrictInt = Field(ge=0)
     samples: StrictInt = Field(ge=1, le=1000)
@@ -268,7 +326,7 @@ class GroveGSRReading(_Board):
     adc_max: StrictInt = Field(**ADC)
     adc_p2p: StrictInt = Field(**ADC)
     sensor_output_v: float | None = Field(default=None, ge=0, le=3.6)  # null when outside the reliable ADC range
-    attenuation_db: Literal[0, 11]
+    attenuation_db: Literal[0, 11] | None = None
     rail_samples: StrictInt = Field(ge=0)
     status: str = Field(max_length=40)
     calibration: str = Field(default="UNVALIDATED", max_length=20)
@@ -278,6 +336,51 @@ class GroveGSRReading(_Board):
         _check_extremes(self.adc_min, self.adc_max, self.adc_p2p, mean=self.gsr_adc)
         if self.rail_samples > self.samples:
             raise ValueError("rail_samples exceeds samples")
+        return self
+
+
+class SEN0518Reading(_Board):
+    """DFRobot Gravity SEN0518 (SH-OXI-001): the module's own MCU reports heart rate and SpO2 about every 4 s."""
+
+    sensor: Literal["SEN0518"]
+    sequence: StrictInt = Field(ge=0)
+    heart_rate_bpm: StrictInt | None = Field(ge=1, le=254)
+    spo2_pct: StrictInt | None = Field(ge=1, le=100)
+    status: Literal["REPORTED", "MEASUREMENT_NOT_ESTABLISHED", "SENSOR_ERROR"]
+    calibration: str = Field(default="UNVALIDATED", max_length=20)
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        both = self.heart_rate_bpm is not None and self.spo2_pct is not None
+        if (self.status == "REPORTED") != both:
+            raise ValueError("status REPORTED must come with both values, and only then")
+        if self.status == "SENSOR_ERROR" and (self.heart_rate_bpm is not None or self.spo2_pct is not None):
+            raise ValueError("SENSOR_ERROR with values")
+        return self
+
+
+class MR60BHA2Reading(_Board):
+    """Seeed MR60BHA2 60 GHz radar on a XIAO ESP32-C6 (SH-RESP-001): rates the radar module reports, once a second.
+
+    The firmware sends null for a value older than 3.5 s.
+    """
+
+    sensor: Literal["MR60BHA2"]
+    sequence: StrictInt = Field(ge=0)
+    uptime_ms: StrictInt = Field(ge=0)
+    heart_rate_bpm: float | None = Field(gt=0, le=300)
+    breaths_per_min: float | None = Field(gt=0, le=120)
+    distance_m: float | None = Field(gt=0, le=20)
+    status: Literal["NO_RADAR_FRAMES", "WAITING_FOR_RATES", "PARTIAL", "RATES_RECEIVED"]
+    streaming: StrictBool = True
+    calibration: str = Field(default="UNVALIDATED", max_length=20)
+
+    @model_validator(mode="after")
+    def _consistent(self):
+        rates = (self.heart_rate_bpm, self.breaths_per_min)
+        expected = {0: "WAITING_FOR_RATES", 1: "PARTIAL", 2: "RATES_RECEIVED"}[sum(v is not None for v in rates)]
+        if self.status != "NO_RADAR_FRAMES" and self.status != expected:
+            raise ValueError(f"status {self.status} does not match the reported rates")
         return self
 
 
@@ -364,6 +467,31 @@ class BioAmpEXGAdapter(SensorAdapter):
                 _wave(r.mode, float(r.sample_rate_hz), list(r.samples), mode, device_id, seq, ok)]
 
 
+class SEN0518Adapter(SensorAdapter):
+    def messages(self, reading, *, device_id, mode, received_at, seq):
+        r: SEN0518Reading = reading  # type: ignore[assignment]
+        q = "valid" if r.status == "REPORTED" else "invalid"
+        src = "SEN0518 module-reported (unvalidated)"
+        return [_reading(self, r, device_id, mode, received_at, seq, set()),
+                {"type": "scalars", "mode": mode, "device_id": device_id, "values": {
+                    "heart_rate": {"value": r.heart_rate_bpm, "unit": "bpm", "quality": q, "source": src},
+                    "spo2": {"value": r.spo2_pct, "unit": "%", "quality": q, "source": src}}}]
+
+
+class MR60BHA2Adapter(SensorAdapter):
+    def messages(self, reading, *, device_id, mode, received_at, seq):
+        r: MR60BHA2Reading = reading  # type: ignore[assignment]
+        src = "MR60BHA2 radar-reported (unvalidated)"
+        def q(v):
+            return "valid" if v is not None else "invalid"
+        # Radar heart rate is kept apart from the optical (SEN0518) heart rate.
+        return [_reading(self, r, device_id, mode, received_at, seq, set()),
+                {"type": "scalars", "mode": mode, "device_id": device_id, "values": {
+                    "respiration_rate": {"value": r.breaths_per_min, "unit": "br/min", "quality": q(r.breaths_per_min), "source": src},
+                    "radar_heart_rate": {"value": r.heart_rate_bpm, "unit": "bpm", "quality": q(r.heart_rate_bpm), "source": src},
+                    "radar_distance": {"value": r.distance_m, "unit": "m", "quality": q(r.distance_m), "source": src}}}]
+
+
 SAFE_COMMANDS = ("START", "STOP", "STATUS", "HELP")
 register(DFRobotECGAdapter(
     sensor="DFROBOT_ECG", title="DFRobot Gravity SEN0213 ECG on ESP32 (SH-ECG)", sensor_type="ECG", interface="ESP32 GPIO34 via 2.2k/10k divider",
@@ -372,7 +500,7 @@ register(DFRobotECGAdapter(
     note="Raw 12-bit ADC at 250 Hz, uncalibrated. Heart rate is not computed by the firmware.",
 ))
 register(GroveEMGAdapter(
-    sensor="GROVE_EMG", title="Seeed Grove EMG Detector on ESP32 (SH-EMG)", sensor_type="EMG", interface="ESP32 GPIO35",
+    sensor="GROVE_EMG", title="Seeed Grove EMG Detector on ESP32 (SH-EMG)", sensor_type="EMG", interface="ESP32 GPIO34 (firmware 4.1; older firmware GPIO35)",
     sensor_uid="emg-001", status="available", model=GroveEMGReading, device_prefixes=("SH-EMG-",),
     commands=SAFE_COMMANDS + ("READ", "RESET"), history_every_s=1.0,
     note="Window statistics every 250 ms (100 samples); the trend shown is AC RMS in ADC counts.",
@@ -390,11 +518,23 @@ register(BioAmpEXGAdapter(
     note="Select ECG (500 Hz), EEG (250 Hz), EMG (1000 Hz) or EOG (250 Hz), then START. Raw ADC, uncalibrated.",
 ))
 
+register(SEN0518Adapter(
+    sensor="SEN0518", title="DFRobot Gravity SEN0518 heart rate and SpO2 module on ESP32 (SH-OXI)", sensor_type="SPO2",
+    interface="I2C 0x57 (SDA 21, SCL 22)", sensor_uid="oxi-001", status="available", model=SEN0518Reading,
+    device_prefixes=("SH-OXI-",), commands=("START", "STOP", "STATUS"), history_every_s=1.0,
+    note="Values computed by the module's own MCU about every 4 s and passed through unchanged. Not validated.",
+))
+register(MR60BHA2Adapter(
+    sensor="MR60BHA2", title="Seeed MR60BHA2 60 GHz radar on XIAO ESP32-C6 (SH-RESP)", sensor_type="RADAR",
+    interface="UART radar, USB CDC to the PC", sensor_uid="radar-001", status="available", model=MR60BHA2Reading,
+    device_prefixes=("SH-RESP-",), commands=SAFE_COMMANDS, history_every_s=1.0,
+    note="Breathing rate, heart rate and distance as reported by the radar module, once a second. Not validated.",
+))
+
 # Planned adapters: listed so the UI and API can show them, but readings are rejected until a
 # validated driver and schema exist for the delivered hardware.
 for _sensor, _title, _type, _iface, _uid in [
-    ("MAX30102", "DFRobot Gravity MAX30102 heart rate and SpO2", "SPO2", "I2C 0x57", "spo2-001"),
-    ("MR60BHA2", "Seeed MR60BHA2 60 GHz radar", "RADAR", "UART", "radar-001"),
+    ("MAX30102", "DFRobot Gravity MAX30102 heart rate and SpO2 (raw breakout)", "SPO2", "I2C 0x57", "spo2-001"),
 ]:
     register(SensorAdapter(sensor=_sensor, title=_title, sensor_type=_type, interface=_iface, sensor_uid=_uid,
                            status="planned", note="Adapter planned; readings are rejected until a validated schema exists."))

@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "built_at": "2026-12-28T10:56:10+00:00",
+  "source_revision": "03a1db5",
+  "toolchain": {
+    "platformio_platform": "pioarduino espressif32 55.3.35",
+    "arduino_esp32": "3.3.5"
+  },
+  "images": [
+    {
+      "id": "SH-TEMP-001",
+      "device_id": "SH-TEMP-001",
+      "sketch": "SH_MLX90614",
+      "chip": "esp32",
+      "board": "esp32dev",
+      "description": "MLX90614 infrared thermometer (I2C SDA 21, SCL 22)",
+      "file": "SH-TEMP-001.bin",
+      "size": 1769760,
+      "sha256": "c3c5ddc92614d057ae52ddd812eef7cb713f855bf3863e34fb09dda012b46259",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    },
+    {
+      "id": "SH-OXI-001",
+      "device_id": "SH-OXI-001",
+      "sketch": "SEN0518",
+      "chip": "esp32",
+      "board": "esp32dev",
+      "description": "DFRobot SEN0518 heart rate and SpO2 module (I2C SDA 21, SCL 22)",
+      "file": "SH-OXI-001.bin",
+      "size": 1771168,
+      "sha256": "396ef392369b146556a8eb8a4f3d5b3eed15a7acff86f61d74270cd93b9a0a6e",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    },
+    {
+      "id": "SH-GSR-001",
+      "device_id": "SH-GSR-001",
+      "sketch": "GSR_GPIO34_BT",
+      "chip": "esp32",
+      "board": "esp32dev",
+      "description": "Grove GSR, signal on GPIO34",
+      "file": "SH-GSR-001.bin",
+      "size": 1750416,
+      "sha256": "ec34471e0db4d11de8a78cf2d900c14667d914fed2b6756022f154e653fc0ed0",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    },
+    {
+      "id": "SH-EMG-001",
+      "device_id": "SH-EMG-001",
+      "sketch": "Grove_EMG_V41",
+      "chip": "esp32",
+      "board": "esp32dev",
+      "description": "Grove EMG detector v4.1, signal on GPIO34",
+      "file": "SH-EMG-001.bin",
+      "size": 1752032,
+      "sha256": "949d46e847ba4ca14864fd7079eec086ad32800ec3b1731239eaf3f316aec0a7",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    },
+    {
+      "id": "SH-ECG-001",
+      "device_id": "SH-ECG-001",
+      "sketch": "SH_ECG_ESP32_V2",
+      "chip": "esp32",
+      "board": "esp32dev",
+      "description": "DFRobot SEN0213 ECG, GPIO34 via 2.2 kOhm / 10 kOhm divider",
+      "file": "SH-ECG-001.bin",
+      "size": 1753248,
+      "sha256": "852fd507a6b28e0eb804c7ad1e1240915839173d052ba8760ea9e5adef46e3f1",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    },
+    {
+      "id": "SH-EXG-001",
+      "device_id": "SH-EXG-001",
+      "sketch": "BioAmp_GPIO34",
+      "chip": "esp32",
+      "board": "esp32dev",
+      "description": "BioAmp EXG Pill, GPIO34 via 2 kOhm / 1 kOhm divider",
+      "file": "SH-EXG-001.bin",
+      "size": 1747744,
+      "sha256": "2320c52592d465cdf49fce93958d08c06543a43c1738ba62b397a06035a5eb81",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    },
+    {
+      "id": "SH-EXG-002",
+      "device_id": "SH-EXG-002",
+      "sketch": "BioAmp_GPIO34",
+      "chip": "esp32",
+      "board": "esp32dev",
+      "description": "Second BioAmp EXG Pill (separate board)",
+      "file": "SH-EXG-002.bin",
+      "size": 1747760,
+      "sha256": "7d0e9f2d620c062e0e56eb2bcd1debf48942b567fd0389cb9d41e231de0b6aae",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    },
+    {
+      "id": "SH-RESP-001",
+      "device_id": "SH-RESP-001",
+      "sketch": "MR60BHA2_Standalone",
+      "chip": "esp32c6",
+      "board": "seeed_xiao_esp32c6",
+      "description": "Seeed XIAO ESP32-C6 + MR60BHA2 60 GHz radar kit",
+      "file": "SH-RESP-001.bin",
+      "size": 1495536,
+      "sha256": "c58174e08ce1e4ec3d5b0c82b484767db9d53bcf60e3547ea6a33cddb9deb494",
+      "flash_offset": 0,
+      "partitions": "huge_app"
+    }
+  ]
+}

@@ -220,6 +220,7 @@ class SerialManager:
         self._write_lock = threading.Lock()
         self.link: str | None = None  # usb | bluetooth | wifi | mock
         self.wifi_address: str | None = None  # announced by a board, e.g. tcp://192.168.1.50:3333
+        self.wifi_status: dict | None = None  # the board's last {"type":"wifi_status"} report
         self.remote_device_id: str | None = None
         self.device_running: bool | None = None
         self.device_message: dict | None = None
@@ -274,7 +275,7 @@ class SerialManager:
         return {"state": self.state, "transport": "usb", "link": self.link, "port": self.port, "baud": self.baud, "device_uid": self.device_uid,
                 "sensor": self.sensor, "mode": self.mode if self.port else None, "stale": self.is_stale(),
                 "seconds_since_reading": age, "error": self.error, "remote_device_id": self.remote_device_id,
-                "device_running": self.device_running, "device_message": self.device_message, "wifi_address": self.wifi_address,
+                "device_running": self.device_running, "device_message": self.device_message, "wifi_address": self.wifi_address, "wifi_status": self.wifi_status,
                 "commands": self.allowed_commands(), **self.stats}
 
     def allowed_commands(self) -> list[str]:
@@ -339,8 +340,10 @@ class SerialManager:
             # Boot, status, ack, help and error messages from the board: logged, not readings.
             if adapter is not None and self.sensor != adapter.sensor:
                 self.sensor = adapter.sensor
-            if obj.get("type") == "wifi" and isinstance(obj.get("ip"), str) and re.fullmatch(r"[0-9.]{7,15}", obj["ip"]):
+            if obj.get("type") in ("wifi", "wifi_status") and isinstance(obj.get("ip"), str) and re.fullmatch(r"[0-9.]{7,15}", obj["ip"]):
                 self.wifi_address = f"{WIFI_PREFIX}{obj['ip']}:{int(obj.get('port', 3333))}"
+            if obj.get("type") == "wifi_status":
+                self.wifi_status = {k: obj.get(k) for k in ("configured", "ssid", "connected", "ip", "port", "token_required")}
             self.stats["device_messages"] += 1
             self.device_message = {k: obj[k] for k in ("type", "message", "event", "state", "command", "error", "result", "mode") if k in obj}
             error = obj.get("type") == "error" or "error" in obj or obj.get("ok") is False
@@ -415,7 +418,7 @@ class SerialManager:
         prefix = {"wifi": "wifi-", "bluetooth": "bt-"}.get(self.link, "usb-")
         self.device_uid = (prefix + re.sub(r"[^a-z0-9]+", "-", port.lower().removeprefix(WIFI_PREFIX)).strip("-"))[:64]
         self.error, self.sensor, self._last_valid_mono, self._was_stale, self._block = None, None, None, None, {}
-        self.remote_device_id = self.device_running = self.device_message = self.wifi_address = None
+        self.remote_device_id = self.device_running = self.device_message = self.wifi_address = self.wifi_status = None
         self.stats = self._empty_stats()
         self.stats["connected_at"] = _now_iso()
         self._ensure_device()
@@ -482,6 +485,40 @@ class SerialManager:
                 link.flush()
         self.stats["commands_sent"] += 1
         self._log("command", cmd)
+        return self.status()
+
+    def wifi_setup(self, action: str, ssid: str = "", password: str = "", token: str = "") -> dict:
+        """Stores (or clears, or queries) the board's Wi-Fi network over USB, using aiota_wifi.h's WIFI: commands.
+
+        Every line is at most 29 characters, so it fits each sketch's command buffer. The password and token are
+        hex-encoded on the wire and never written to the raw log.
+        """
+        if self.link != "usb":
+            raise RuntimeError("Wi-Fi setup needs the board connected by USB")
+        if action == "status":
+            lines = [("WIFI:STATUS", "WIFI:STATUS")]
+        elif action == "clear":
+            lines = [("WIFI:CLEAR", "WIFI:CLEAR")]
+        else:
+            lines = [("WIFI:BEGIN", "WIFI:BEGIN")]
+            for tag, value, secret in (("S", ssid, False), ("P", password, True), ("T", token, True)):
+                raw = value.encode("utf-8")
+                for i in range(0, len(raw), 11):
+                    chunk = raw[i:i + 11].hex().upper()
+                    lines.append((f"WIFI:{tag}:{chunk}", f"WIFI:{tag}:{'*' * len(chunk) if secret else chunk}"))
+            lines.append(("WIFI:SAVE", "WIFI:SAVE"))
+        with self._write_lock:
+            link = self._link
+            if self.state != "connected" or link is None or not hasattr(link, "write"):
+                raise RuntimeError("No device is connected")
+            for line, _ in lines:
+                link.write((line + "\n").encode("ascii"))
+                if hasattr(link, "flush"):
+                    link.flush()
+                time.sleep(0.05)  # the sketches read a few characters per loop; keep lines apart
+        for _, shown in lines:
+            self._log("command", shown)
+        self.stats["commands_sent"] += len(lines)
         return self.status()
 
     def disconnect(self) -> dict:

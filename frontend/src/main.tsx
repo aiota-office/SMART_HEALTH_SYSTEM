@@ -31,6 +31,7 @@ const Twin = page(() => import("./pages/Twin"));
 const Calibration = page(() => import("./pages/Calibration"));
 const TemperatureLab = page(() => import("./pages/TemperatureLab"));
 const BiosignalLab = page(() => import("./pages/BiosignalLab"));
+const Firmware = page(() => import("./pages/Firmware"));
 const Recordings = page(() => import("./pages/Recordings"));
 const Reports = page(() => import("./pages/Reports"));
 const Learning = page(() => import("./pages/Learning"));
@@ -96,6 +97,7 @@ function Shell() {
           <Route path="/calibration" element={<Calibration />} />
           <Route path="/lab/temperature" element={<TemperatureLab />} />
           <Route path="/lab/biosignals" element={<BiosignalLab />} />
+          <Route path="/firmware" element={<RequireAuth permission="firmware.flash"><Firmware /></RequireAuth>} />
           <Route path="/recordings" element={<Recordings />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/learning" element={<Learning />} />

@@ -25,9 +25,10 @@ ADMIN = "system_admin"
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "system_admin": {"*"},
     "institution_admin": {"users.manage", "courses.manage", "devices.manage", "calibration.manage",
-                          "content.manage", "students.review", "sessions.record", "audit.read", "learn", "hardware.connect"},
+                          "content.manage", "students.review", "sessions.record", "audit.read", "learn", "hardware.connect",
+                          "firmware.flash"},
     "faculty": {"content.manage", "students.review", "sessions.record", "learn", "calibration.manage",
-                "courses.read", "hardware.connect"},
+                "courses.read", "hardware.connect", "firmware.flash"},
     "technician": {"devices.manage", "calibration.manage", "sessions.record", "learn", "hardware.connect"},
     "student": {"sessions.record", "learn", "hardware.connect"},
     "viewer": set(),

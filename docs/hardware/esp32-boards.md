@@ -1,6 +1,12 @@
-# ESP32 biosignal boards: ECG, EMG, GSR, BioAmp EXG
+# ESP32 sensor boards: temperature, oximeter, GSR, EMG, ECG, BioAmp EXG, radar
 
-**Status (2026-12-24):**
+**2026-12-28: firmware updated to the Smart Health IoT kit** (seven board types, `firmware/esp32_boards/`). New:
+SH-TEMP-001 (MLX90614 on ESP32), SH-OXI-001 (SEN0518 oximeter module), SH-RESP-001 (MR60BHA2 radar on a XIAO ESP32-C6);
+EMG moved to GPIO34; ECG V2 sends 100 samples per line; GSR no longer sends `gpio`/`attenuation_db`. All formats are
+covered by `backend/tests/test_board_kit_2026.py` (software only). Boards can be programmed from the website: see
+`firmware-upload.md`.
+
+**Status (2026-12-24, older firmware):**
 - **Grove GSR (SH-GSR-001): tested with the physical board over USB (COM3, CP210x).**
   - The board identified itself and a single READ was accepted (ADC mean 2906, 2.511 V).
   - A Start/Stop run gave 81 valid readings and 0 communication errors, with the live trace verified.
@@ -14,8 +20,8 @@
 
 The app reads the boards with the same serial manager as the MLX90614.
 - **Ports:** any COM port works, whether a USB cable or a paired **Bluetooth SPP** port.
-- **Board recognition:** each line is matched to an adapter by its `sensor` field (ECG, GSR) or its `device_id`
-  prefix (`SH-ECG-`, `SH-EMG-`, `SH-GSR-`, `SH-EXG-`).
+- **Board recognition:** each line is matched to an adapter by its `sensor` field or its `device_id` prefix
+  (`SH-TEMP-`, `SH-OXI-`, `SH-GSR-`, `SH-EMG-`, `SH-ECG-`, `SH-EXG-`, `SH-RESP-`).
 - **Validation:** each line is checked against a strict schema in `backend/app/acquisition/adapters.py`. For example:
   - the sample count must match the array;
   - `adc_min` and `adc_max` must equal the extremes of the samples;
@@ -31,6 +37,9 @@ The app reads the boards with the same serial manager as the MLX90614.
 | Grove EMG | `EMG_RMS`, one value per 250 ms window | An AC-RMS activity trend, not the raw EMG. `RESISTOR_TEST` windows are not plotted |
 | Grove GSR | `GSR`, 5 Hz ADC mean | `sensor_output_v` is null outside the reliable range; status shows why |
 | BioAmp EXG | `ECG` / `EEG` / `EMG` / `EOG` at 500 / 250 / 1000 / 250 Hz | Choose the mode, then press Start |
+| MLX90614 on ESP32 (SH-TEMP-001) | `TEMP` and the Temperature Lab | Object temperature is stored as `surface_c`; a failed I2C read is shown as unavailable |
+| SEN0518 oximeter (SH-OXI-001) | heart rate and SpO₂ values | Computed by the module itself, about every 4 s; `null` means not established |
+| MR60BHA2 radar (SH-RESP-001) | breathing rate, radar heart rate, distance | Kept apart from the optical heart rate. USB link only (its BLE link is not supported by the app) |
 
 All values are **uncalibrated 12-bit ADC counts or ADC-pin volts**, which the firmware marks
 `"calibration":"UNVALIDATED"`. The app does not convert them to mV or µS.
@@ -63,15 +72,13 @@ On this PC on 2026-12-24:
 
 ## Wi-Fi
 
-Wi-Fi is built into the repo copies of the four sketches (`firmware/esp32_boards/*`, via `aiota_wifi.h`). It is off
-until you enable it.
+Every sketch includes `aiota_wifi.h`. Wi-Fi stays off until a network is stored on the board.
 
-1. Copy `wifi_secrets.example.h` to `wifi_secrets.h` **in the sketch folder**, and fill in your network name and
-   password. `wifi_secrets.h` is git-ignored.
-2. In the Arduino IDE choose **Tools → Partition Scheme → Huge APP (3MB No OTA/1MB SPIFFS)**. Bluetooth plus Wi-Fi
-   needs about 1.55 MB, more than the default 1.3 MB app partition.
-3. Upload over USB, connect over USB in the app, and watch the raw serial viewer. When the board joins the network it
-   sends a line like this:
+1. Upload the firmware (website **Firmware Upload**, or the Arduino IDE with **Huge APP** partitions).
+2. Connect the board by USB, then on the Firmware Upload page use **Wi-Fi setup → Save to board**. The board keeps
+   the network in its own memory (NVS). A git-ignored `wifi_secrets.h` in the sketch folder is the fallback when
+   nothing is stored.
+3. When the board joins the network it sends a line like this:
    ```json
    {"type":"wifi","device_id":"SH-GSR-001","ip":"192.168.1.57","port":3333,"hostname":"sh-gsr-001.local"}
    ```
@@ -81,9 +88,10 @@ until you enable it.
 About the Wi-Fi link:
 - The board serves the same JSON lines on TCP port 3333 and takes the same commands, with one client at a time.
 - If the network drops, the board reconnects in the background and acquisition is never blocked.
-- **Security:** the link is not encrypted, so use it only on a trusted lab network. Set `WIFI_TOKEN` in
-  `wifi_secrets.h` and the same value as `AIOTA_WIFI_TOKEN` in the app's `.env`. The app then sends
-  `AUTH <token>` first, and the board refuses clients without it.
+- **Security:** the link is not encrypted, so use it only on a trusted lab network. Set an access token in Wi-Fi
+  setup (or `WIFI_TOKEN` in `wifi_secrets.h`) and the same value as `AIOTA_WIFI_TOKEN` in the app's `.env`. The app
+  then sends `AUTH <token>` first, and the board refuses clients without it. Wi-Fi settings can be changed only over
+  USB, never over the Wi-Fi link.
 - Bench-only commands (such as `LOOP25`) stay USB-only.
 
 ## Commands

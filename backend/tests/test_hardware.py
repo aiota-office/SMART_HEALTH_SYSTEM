@@ -79,8 +79,9 @@ def test_invalid_readings_are_rejected(bad):
 
 def test_registry_lists_planned_adapters_without_accepting_them():
     names = {a.sensor: a.status for a in adapters.ADAPTERS.values()}
-    assert {k for k, v in names.items() if v == "available"} == {"MLX90614", "DFROBOT_ECG", "GROVE_EMG", "GROVE_GSR", "BIOAMP_EXG"}
-    assert {"MAX30102", "MR60BHA2"} <= {k for k, v in names.items() if v == "planned"}
+    assert {k for k, v in names.items() if v == "available"} == {"MLX90614", "DFROBOT_ECG", "GROVE_EMG", "GROVE_GSR", "BIOAMP_EXG",
+                                                                    "SEN0518", "MR60BHA2"}
+    assert {k for k, v in names.items() if v == "planned"} == {"MAX30102"}
     with pytest.raises(ValueError):
         adapters.find("MAX30102").parse({"sensor": "MAX30102"})
 
