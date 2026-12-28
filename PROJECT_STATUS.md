@@ -61,7 +61,7 @@ Only the user's own MLX90614 firmware has run on a physical board so far; the pr
 | MLX90614 USB serial integration (adapter registry, reconnect, stale detection, history, Temperature Lab) | ✅ | **tested with the physical sensor** |
 | Grove GSR ESP32 board over USB | ✅ | **tested with the physical board** (COM3): identification, READ, Start/Stop, 81 readings, 0 errors |
 | ESP32 ECG, EMG and BioAmp EXG boards | ✅ 🔌 | tested with exact firmware lines and a mock board; physical boards not yet tested |
-| Bluetooth (outgoing/incoming port labelling) and Wi-Fi (TCP) links | ✅ 🔌 | port classification verified on this PC; Wi-Fi tested with a local TCP stand-in board; not yet with a physical board over Bluetooth or Wi-Fi |
+| Bluetooth (outgoing/incoming port labelling) and Wi-Fi (TCP) links | ✅ ✅ (Bluetooth) | **Bluetooth tested on 2026-12-24 with the physical SH-GSR-001 board on COM19**: connect, START, 14+ readings, 0 errors, waveform drawn. The GSR sensor read ADC 0 (input at 0 V, "low limit") during that test, so only the link was verified, not the sensor signal. Unreachable board (SH-EXG-001 off, COM16) gives a clear error after one retry. Wi-Fi tested only with a local TCP stand-in board |
 | MAX30102, MR60BHA2 | 🔌 | adapters registered as planned; readings rejected until implemented |
 | Device management, serial + MQTT acquisition | ✅ 🔌 | MQTT with real ESP32 untested |
 | Calibration center | ✅ 🔌 | no sensor calibrated yet |

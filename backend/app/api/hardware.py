@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import schemas
-from ..acquisition import adapters
+from ..acquisition import adapters, ports as port_info
 from ..acquisition.readings import history
 from ..acquisition.serial_service import serial_service
 from ..core.db import get_db
@@ -39,7 +39,7 @@ def connect(data: schemas.SerialStart, user: User = Depends(require("hardware.co
     try:
         result = serial_service.connect(data.port, data.baud)
     except (serial.SerialException, OSError, ValueError) as exc:
-        raise HTTPException(400, f"Could not open {data.port}: {exc}. Close the Arduino IDE serial monitor and check the cable.") from exc
+        raise HTTPException(400, port_info.open_error(data.port, exc)) from exc
     audit(db, user, "hardware.connected", f"{data.port}@{data.baud}")
     return result
 

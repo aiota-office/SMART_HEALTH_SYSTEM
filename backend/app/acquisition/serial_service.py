@@ -169,6 +169,7 @@ def _open_wifi(url: str):
     if not m:
         raise ValueError("Wi-Fi address must look like tcp://192.168.1.50:3333")
     host, port = m.group(1), int(m.group(2))
+    port_info.check_wifi_target(host, port)
     # pyserial's socket:// connect fails within about 5 s if the board is unreachable. Boards accept one
     # client at a time, so no separate reachability probe is made.
     link = serial.serial_for_url(f"socket://{host}:{port}", timeout=1, write_timeout=2)
@@ -186,7 +187,15 @@ def _open_real(port: str, baud: int):
     if port.startswith(WIFI_PREFIX):
         return _open_wifi(port)
     # write_timeout: a Bluetooth port whose board is off accepts the open but never the write.
-    return serial.Serial(port, baud, timeout=1, write_timeout=2)
+    try:
+        return serial.Serial(port, baud, timeout=1, write_timeout=2)
+    except serial.SerialException as exc:
+        # Windows often fails the first page of a Bluetooth board that has been idle; one retry is enough when the
+        # board is on. A board that is off fails again after about 5 s.
+        if not port_info.unreachable(exc):
+            raise
+        time.sleep(1)
+        return serial.Serial(port, baud, timeout=1, write_timeout=2)
 
 
 class SerialManager:
@@ -419,25 +428,31 @@ class SerialManager:
     def _run(self, link) -> None:
         while not self.stop_flag.is_set():
             try:
-                with link:
-                    self._link = link
-                    if self.state != "connected":
-                        self._set_state("connected")
-                    last_push = 0.0
-                    while not self.stop_flag.is_set():
-                        raw = link.readline()
-                        if raw:
-                            self.process_line(raw.decode("utf-8", errors="replace"))
-                        self.check_stale()
-                        if self._clock() - last_push >= 2.0:  # keep counters on screen current
-                            last_push = self._clock()
-                            self._publish_status()
-                        readings.history.flush_if_due()
+                self._link = link
+                if self.state != "connected":
+                    self._set_state("connected")
+                last_push = 0.0
+                while not self.stop_flag.is_set():
+                    raw = link.readline()
+                    if raw:
+                        self.process_line(raw.decode("utf-8", errors="replace"))
+                    self.check_stale()
+                    if self._clock() - last_push >= 2.0:  # keep counters on screen current
+                        last_push = self._clock()
+                        self._publish_status()
+                    readings.history.flush_if_due()
             except (serial.SerialException, OSError) as exc:
                 self.error = str(exc)
                 log.warning("Serial link lost on %s: %s", self.port, exc)
             finally:
-                self._link = None
+                # A board often hangs up right after a command (or while one is being sent). Wait for any write in
+                # progress before closing: pyserial's links fail with TypeError when closed under a write.
+                with self._write_lock:
+                    self._link = None
+                    try:
+                        link.close()
+                    except (serial.SerialException, OSError):
+                        pass
             if self.stop_flag.is_set():
                 break
             self.stats["reconnects"] += 1
@@ -458,10 +473,10 @@ class SerialManager:
             raise ValueError(f"{adapter.sensor} does not accept commands")
         if cmd not in self.allowed_commands():
             raise ValueError(f"Command {cmd!r} is not allowed for this device")
-        link = self._link
-        if self.state != "connected" or link is None or not hasattr(link, "write"):
-            raise RuntimeError("No device is connected")
         with self._write_lock:
+            link = self._link  # read under the lock: the reader thread clears it, under the same lock, before closing
+            if self.state != "connected" or link is None or not hasattr(link, "write"):
+                raise RuntimeError("No device is connected")
             link.write((cmd + "\n").encode("ascii"))
             if hasattr(link, "flush"):
                 link.flush()

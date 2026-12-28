@@ -3,7 +3,7 @@ import { Bluetooth, FlaskConical, Plug, PlugZap, RefreshCw, Unplug, Usb, Wifi } 
 import { useEffect, useMemo, useState } from "react";
 import { api, post } from "../services/api";
 import { can, useAuth } from "../stores/auth";
-import { useLive, type HardwareStatus } from "../stores/live";
+import { live as liveControl, useLive, type HardwareStatus } from "../stores/live";
 import { toast } from "../stores/toast";
 import { Badge, Button, Card, Input, Note, Select, Tabs } from "./ui";
 
@@ -13,6 +13,9 @@ type Link = "usb" | "bluetooth" | "wifi" | "test";
 
 const BAUDS = [9600, 19200, 38400, 57600, 115200, 230400];
 const WIFI_HOST = /^[A-Za-z0-9.-]{1,253}$/;
+const LAST_PORT = "aiota-last-port";
+/** Ports of this app itself, which people sometimes type instead of the board's port (3333). */
+const APP_PORTS: Record<number, string> = { 5173: "the app's web page", 8000: "the app's server", 1883: "the MQTT broker" };
 
 export function hardwareBadge(hw: HardwareStatus | null) {
   if (!hw || hw.state === "disconnected") return <Badge tone="neutral">Disconnected</Badge>;
@@ -57,7 +60,10 @@ export function HardwarePanel({ compact }: { compact?: boolean }) {
   const choices = link === "bluetooth" ? groups.btOut : link === "test" ? groups.test : groups.usb;
   useEffect(() => {
     if (link === "wifi") return;
-    if (!choices.some((p) => p.port === port)) setPort((choices.find((p) => p.recommended) ?? choices[0])?.port ?? "");
+    if (choices.some((p) => p.port === port)) return;
+    // Prefer the port that worked last time, then the first recommended one.
+    const last = localStorage.getItem(LAST_PORT);
+    setPort((choices.find((p) => p.port === last) ?? choices.find((p) => p.recommended) ?? choices[0])?.port ?? "");
   }, [link, choices, port]);
 
   const announced = hw?.wifi_address?.replace("tcp://", "") ?? null;
@@ -74,9 +80,14 @@ export function HardwarePanel({ compact }: { compact?: boolean }) {
       if (link === "wifi") {
         localStorage.setItem("aiota-wifi-host", host.trim());
         localStorage.setItem("aiota-wifi-port", tcpPort.trim());
+      } else {
+        localStorage.setItem(LAST_PORT, port);
       }
       useLive.setState({ hardware: s });
-      toast(`Connected to ${s.port?.replace("tcp://", "Wi-Fi ")}`, "success");
+      // Board readings are only drawn in Hardware mode, so switch to it once the user has connected a board.
+      const switched = useLive.getState().mode === "simulation";
+      if (switched) liveControl.setMode("hardware");
+      toast(`Connected to ${s.port?.replace("tcp://", "Wi-Fi ")}${switched ? " — switched to Hardware mode" : ""}`, "success");
       refresh();
     },
   });
@@ -120,7 +131,10 @@ export function HardwarePanel({ compact }: { compact?: boolean }) {
                   <button className="text-accent underline" onClick={() => { const [h, p] = announced.split(":"); setHost(h); setTcpPort(p); }}>Use it</button>
                 </Note>
               )}
-              <p className="text-xs text-mute">Needs the board firmware with <code className="font-mono">wifi_secrets.h</code> (see the docs). Connect once over USB to see the address it gets.</p>
+              {APP_PORTS[Number(tcpPort)] && (
+                <Note tone="warn">Port {tcpPort} is {APP_PORTS[Number(tcpPort)]}, not a board. Boards on Wi-Fi use port <b>3333</b>.</Note>
+              )}
+              <p className="text-xs text-mute">Enter the <b className="text-ink">board's</b> IP address — not this computer's — and port 3333. The board needs the firmware with <code className="font-mono">wifi_secrets.h</code> (see the docs); connect it once over USB and it reports the address it got.</p>
             </div>
           ) : (
             <div className="flex flex-wrap items-end gap-2">

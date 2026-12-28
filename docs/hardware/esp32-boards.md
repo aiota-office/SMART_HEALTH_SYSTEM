@@ -112,14 +112,23 @@ cd D:\smart_health; .\.venv\Scripts\python -m uvicorn app.main:app --app-dir bac
 cd D:\smart_health\frontend; npm run dev
 ```
 
-3. Open http://localhost:5173/lab/biosignals and switch to **Hardware**.
+3. Open http://localhost:5173/lab/biosignals.
 4. In the connection card, choose the **USB**, **Bluetooth** or **Wi-Fi** tab and pick the port or address. Keep
-   115200 for serial, then press **Connect**.
+   115200 for serial, then press **Connect**. The page switches to **Hardware** mode when the board connects
+   (board readings are never drawn in Simulation mode) and remembers the port for next time.
 5. Press **STATUS** if the board is not identified within a few seconds.
 6. For the BioAmp, choose ECG, EEG, EMG or EOG. Then press **Start**.
 7. Record a session from the waveform card. Recordings, playback, CSV export and PDF reports work as for any channel.
 
 Close the matching plot script or serial monitor first, because only one program can open a COM port at a time.
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Bluetooth port "did not answer" after about 10 s | Windows reports a board it cannot page as a *semaphore timeout*. The app retries once. Check that the board is on, within a few metres and not connected to a phone or plot script. An ESP32 sometimes stops accepting Bluetooth connections after a link drops uncleanly: press its **EN/RESET** button, wait 3 s and connect again. |
+| Connected, but "board readings are not shown" | The page is in Simulation mode. Switch to **Hardware** (connecting does this automatically). |
+| Waveform is a flat line at 0 with a "reads about 0 V" warning | Data is arriving, but the board's input pin is at 0 V (ADC 0, signal status "low limit"). The sensor is unplugged, unpowered or wired to the wrong pin. This is the sensor's output, not a software fault. |
 
 ## Safety
 

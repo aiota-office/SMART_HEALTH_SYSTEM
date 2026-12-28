@@ -73,3 +73,63 @@ def describe(p) -> dict:
 
 
 ORDER = {"usb": 0, "bluetooth-outgoing": 1, "other": 2, "bluetooth-incoming": 3, "mock": 4}
+
+
+def lookup(port: str) -> dict | None:
+    """Describe one port by name, or None if the system does not list it."""
+    from serial.tools import list_ports
+
+    for p in list_ports.comports():
+        if p.device.upper() == port.upper():
+            return describe(p)
+    return None
+
+
+def unreachable(exc: BaseException) -> bool:
+    """Windows reports a Bluetooth board that does not answer as a 'semaphore timeout' (error 121)."""
+    return "semaphore timeout" in str(exc).lower()
+
+
+BOARD_WIFI_PORT = 3333
+APP_PORTS = {5173: "the app's web page", 8000: "the app's server", 1883: "the MQTT broker"}
+
+
+def own_addresses() -> set[str]:
+    """This computer's non-loopback IPv4 addresses."""
+    import socket
+
+    try:
+        found = set(socket.gethostbyname_ex(socket.gethostname())[2])
+    except OSError:
+        found = set()
+    return {a for a in found if not a.startswith("127.")}
+
+
+def check_wifi_target(host: str, port: int) -> None:
+    """Catch the usual mix-up of typing this computer's address or the app's port instead of the board's."""
+    if port in APP_PORTS:
+        raise ValueError(f"Port {port} is {APP_PORTS[port]}, not a board. Boards on Wi-Fi listen on port {BOARD_WIFI_PORT}.")
+    if host in own_addresses():
+        raise ValueError(f"{host} is this computer's own address. Enter the board's IP address instead: the board "
+                         "prints it over USB when it joins Wi-Fi (the Wi-Fi tab then offers \"Use it\").")
+
+
+def open_error(port: str, exc: BaseException) -> str:
+    """Explain an open failure in terms of the link the user picked."""
+    if port.lower().startswith("tcp://") and isinstance(exc, ValueError):
+        return str(exc)
+    if port.lower().startswith("tcp://"):
+        return (f"Could not reach the board at {port[6:]} over Wi-Fi: {exc}. Check that the board and this computer are on the "
+                "same network and that the address matches the one the board printed over USB.")
+    info = lookup(port)
+    kind = info["kind"] if info else None
+    if kind == "bluetooth-incoming":
+        return (f"{port} is a Bluetooth incoming port, which the boards never use. Choose the board's outgoing port instead.")
+    if kind == "bluetooth-outgoing" or (kind is None and unreachable(exc)):
+        name = (info or {}).get("board_name") or "the board"
+        return (f"{port} (Bluetooth → {name}) did not answer. Check that {name} is switched on and within a few metres, and that "
+                "no phone, plot script or other program is connected to it. If it was connected before, press the board's "
+                "EN/RESET button, wait 3 seconds and try again.")
+    if info is None:
+        return f"Could not open {port}: the port is not present. Plug the board in, then press refresh."
+    return f"Could not open {port}: {exc}. Close the Arduino IDE Serial Monitor or any plot script and check the cable."

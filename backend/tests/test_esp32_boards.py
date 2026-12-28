@@ -283,6 +283,62 @@ def test_ports_are_classified(monkeypatch):
     assert (inc["kind"], inc["recommended"]) == ("bluetooth-incoming", False)
 
 
+def test_open_errors_explain_the_link(monkeypatch):
+    from app.acquisition import ports
+
+    timeout = OSError(22, "The semaphore timeout period has expired.", None, 121)
+    listed = {"COM19": {"kind": "bluetooth-outgoing", "board_name": "SH-GSR-001"}, "COM18": {"kind": "bluetooth-incoming"},
+              "COM3": {"kind": "usb"}}
+    monkeypatch.setattr(ports, "lookup", lambda port: listed.get(port))
+    bt = ports.open_error("COM19", timeout)
+    assert "SH-GSR-001" in bt and "switched on" in bt and "EN/RESET" in bt
+    assert "outgoing" in ports.open_error("COM18", timeout)
+    assert "Serial Monitor" in ports.open_error("COM3", PermissionError("Access is denied"))
+    assert "not present" in ports.open_error("COM42", FileNotFoundError("no such port"))
+    assert "Wi-Fi" in ports.open_error("tcp://192.168.1.5:3333", OSError("timed out"))
+
+
+def test_wifi_rejects_this_computer_and_app_ports(client, auth, monkeypatch):
+    """Typing the PC's own address or the app's port (e.g. 192.168.1.16:5173) gets a clear message, not a timeout."""
+    from app.acquisition import ports
+
+    monkeypatch.setattr(ports, "own_addresses", lambda: {"192.168.1.16"})
+    r = client.post(f"{API}/hardware/connect", headers=auth("admin"), json={"port": "tcp://192.168.1.16:5173", "baud": 115200})
+    assert r.status_code == 400 and "web page" in r.json()["detail"] and "3333" in r.json()["detail"]
+    r = client.post(f"{API}/hardware/connect", headers=auth("admin"), json={"port": "tcp://192.168.1.16:3333", "baud": 115200})
+    assert r.status_code == 400 and "this computer's own address" in r.json()["detail"]
+
+
+def test_bluetooth_open_is_retried_once(monkeypatch):
+    """Windows often fails the first page of an idle Bluetooth board with a semaphore timeout."""
+    import serial
+
+    from app.acquisition import serial_service
+
+    calls = []
+
+    def fake_serial(port, baud, **kw):
+        calls.append(port)
+        if len(calls) == 1:
+            raise serial.SerialException("could not open port 'COM19': OSError(22, 'The semaphore timeout period has expired.', None, 121)")
+        return "link"
+
+    monkeypatch.setattr(serial_service.serial, "Serial", fake_serial)
+    monkeypatch.setattr(serial_service.time, "sleep", lambda s: None)
+    assert serial_service._open_real("COM19", 115200) == "link" and calls == ["COM19", "COM19"]
+
+    calls.clear()
+
+    def busy(port, baud, **kw):
+        calls.append(port)
+        raise serial.SerialException("could not open port 'COM3': PermissionError(13, 'Access is denied.')")
+
+    monkeypatch.setattr(serial_service.serial, "Serial", busy)
+    with pytest.raises(serial.SerialException):
+        serial_service._open_real("COM3", 115200)
+    assert calls == ["COM3"]  # other errors are not retried
+
+
 def test_wifi_board_over_tcp(client, monkeypatch):
     """A local TCP server stands in for a board running the Wi-Fi firmware."""
     import socket
@@ -318,6 +374,66 @@ def test_wifi_board_over_tcp(client, monkeypatch):
     finally:
         m.disconnect()
         server.close()
+
+
+def test_link_is_not_closed_under_a_command(client):
+    """A board that drops the link while a command is being written must not crash the write.
+
+    pyserial's socket link raises TypeError if another thread closes it in the middle of write(); the reader thread
+    closes the link when it sees the disconnect, so it has to wait for the write to finish.
+    """
+    import threading
+
+    import serial
+
+    class SlowWriteLink:
+        def __init__(self):
+            self.is_open = True
+            self.writing = threading.Event()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            self.close()
+
+        def readline(self):
+            if self.writing.is_set():
+                raise serial.SerialException("socket disconnected")   # the board hung up after the command
+            time.sleep(0.01)
+            return b""
+
+        def write(self, data):
+            self.writing.set()
+            time.sleep(0.3)                                             # the reader sees the hang-up meanwhile
+            if not self.is_open:
+                raise TypeError("argument must be an int, or have a fileno() method.")  # what pyserial does
+            return len(data)
+
+        def flush(self):
+            pass
+
+        def close(self):
+            self.is_open = False
+
+    opened = []
+
+    def opener(port, baud):
+        if opened:
+            raise serial.SerialException("board gone")
+        opened.append(SlowWriteLink())
+        return opened[0]
+
+    m = SerialManager(opener=opener, reconnect_delay=0.05)
+    m.connect("COM42", 115200)
+    try:
+        assert wait(lambda: m._link is not None)
+        m.send_command("STATUS")                                       # completes; no TypeError
+        assert m.stats["commands_sent"] == 1
+        assert wait(lambda: m.state == "reconnecting")
+        assert not opened[0].is_open
+    finally:
+        m.disconnect()
 
 
 def test_wifi_address_validation_and_unreachable(client, auth):

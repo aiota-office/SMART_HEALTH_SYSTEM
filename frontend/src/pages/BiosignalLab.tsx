@@ -14,6 +14,8 @@ import { fmt } from "../utils/measure";
 type Board = "DFROBOT_ECG" | "GROVE_EMG" | "GROVE_GSR" | "BIOAMP_EXG";
 const EXG_MODES = ["ECG", "EEG", "EMG", "EOG"] as const;
 const EXG_RATE: Record<string, number> = { ECG: 500, EEG: 250, EMG: 1000, EOG: 250 };
+/** Highest ADC count (of 4095) at or below which the input is treated as sitting at 0 V. */
+const FLAT_MAX = 8;
 
 const BOARDS: Record<Board, { label: string; id: string; pin: string; note: string }> = {
   DFROBOT_ECG: { label: "DFRobot SEN0213 ECG", id: "SH-ECG-001", pin: "GPIO34 via 2.2 kΩ / 10 kΩ divider", note: "25 raw samples per line at 250 Hz." },
@@ -97,6 +99,8 @@ export default function BiosignalLab() {
   else if (!connected) banner = <Note tone="warn">Hardware mode, but no board is connected. Connect its COM port below — nothing is shown until real readings arrive.</Note>;
   else if (!board) banner = <Note>Connected. Waiting for the board to identify itself — press STATUS, or reset the board.</Note>;
   else if (!fresh) banner = <Note tone="warn">{BOARDS[board].label} is connected but not streaming. {board === "BIOAMP_EXG" ? "Choose a mode, then press Start." : "Press Start."}</Note>;
+  else if (typeof reading?.data.adc_max === "number" && reading.data.adc_max <= FLAT_MAX)
+    banner = <Note tone="warn">Data is arriving, but the board's input pin reads about 0 V (highest ADC count {reading.data.adc_max}), so the trace is flat at zero. Check that the sensor is plugged into the board and powered — this is the sensor's output, not a software fault.</Note>;
 
   return (
     <div ref={box} className={full ? "h-full overflow-y-auto bg-bg p-4" : ""}>
