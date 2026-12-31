@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Network } from "lucide-react";
+import { ArrowRight, ScanHeart } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, Card, Note, PageHeader } from "../components/ui";
+import { BodyTwin, SPOTS, useSpotStates } from "../components/BodyTwin";
+import { Badge, Card, Note, PageHeader, Tabs } from "../components/ui";
 import { api } from "../services/api";
 import { useLive } from "../stores/live";
 import type { Device, SensorItem } from "../types";
@@ -15,6 +16,52 @@ type Selected = { kind: "sensor"; item: SensorItem } | { kind: "device"; item: D
  * and animate only while that device is online. Nothing is drawn from assumptions.
  */
 export default function Twin() {
+  const [view, setView] = useState<"body" | "hardware">("body");
+  return (
+    <>
+      <PageHeader title="Digital Twin" subtitle="Body twin: where each kit sensor measures and what it is sending now. Hardware twin: the live device topology from the registry. Lightweight 2D views suited to the Raspberry Pi." icon={ScanHeart}
+        actions={<Tabs value={view} onChange={setView} items={[{ value: "body", label: "Body" }, { value: "hardware", label: "Hardware" }]} />} />
+      {view === "body" ? <BodyView /> : <HardwareTwin />}
+    </>
+  );
+}
+
+function BodyView() {
+  const [sel, setSel] = useState<string>("heart");
+  const states = useSpotStates();
+  const spot = SPOTS.find((s) => s.id === sel) ?? SPOTS[0];
+  const st = states[spot.id];
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <Card><BodyTwin selected={sel} onSelect={setSel} /></Card>
+      <div className="space-y-4">
+        <Card title={spot.title} icon={spot.icon}>
+          <div className="space-y-2 text-sm">
+            <p className="font-mono text-2xl font-semibold">{st.value}</p>
+            <p>{st.tone === "hw" ? <Badge tone="success">hardware</Badge> : st.tone === "sim" ? <Badge tone="sim">simulated</Badge> : <Badge>unavailable</Badge>} <span className="text-mute">{st.note}</span></p>
+            <p className="text-mute">Board: {spot.board}</p>
+            <p>{spot.what}</p>
+            <Link to={spot.link} className="inline-flex items-center gap-1 font-medium text-accent hover:underline">Open its lab <ArrowRight className="size-3.5" /></Link>
+          </div>
+        </Card>
+        <Card title="All sensors">
+          <ul className="space-y-1 text-sm">
+            {SPOTS.map((s) => (
+              <li key={s.id}>
+                <button onClick={() => setSel(s.id)} className={"flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-hover " + (s.id === sel ? "bg-accent/10" : "")}>
+                  <span className="flex items-center gap-2"><s.icon className="size-4 text-accent" />{s.title}</span>
+                  <span className="text-mute">{states[s.id].value}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function HardwareTwin() {
   const devices = useQuery({ queryKey: ["devices"], queryFn: () => api<Device[]>("/devices"), refetchInterval: 5000 });
   const sensors = useQuery({ queryKey: ["sensors"], queryFn: () => api<SensorItem[]>("/sensors"), refetchInterval: 5000 });
   const acq = useQuery({ queryKey: ["acquisition"], queryFn: () => api<Acq>("/system/acquisition"), refetchInterval: 5000 });
@@ -40,8 +87,7 @@ export default function Twin() {
 
   return (
     <>
-      <PageHeader title="Hardware Digital Twin" subtitle="Live topology built from the device registry, sensor mapping and received telemetry. Lightweight 2D view suited to the Raspberry Pi." icon={Network} />
-      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <div className="overflow-x-auto">
             <svg viewBox={`0 0 980 ${height}`} className="min-w-[760px]" role="img" aria-label="System topology">

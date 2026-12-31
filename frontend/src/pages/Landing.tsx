@@ -14,7 +14,7 @@ const FEATURES = [
 
 export default function Landing() {
   const token = useAuth((s) => s.token);
-  if (token) return <Navigate to="/dashboard" replace />;
+  if (token) return <Navigate to="/home" replace />;
   return (
     <div className="min-h-full">
       <div className="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-8 lg:py-14">

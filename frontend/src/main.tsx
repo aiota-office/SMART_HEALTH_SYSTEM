@@ -16,6 +16,7 @@ import { toast } from "./stores/toast";
 const page = (load: () => Promise<{ default: React.ComponentType }>) => lazy(load);
 const Landing = page(() => import("./pages/Landing"));
 const Login = page(() => import("./pages/Login"));
+const Home = page(() => import("./pages/Home"));
 const Dashboard = page(() => import("./pages/Dashboard"));
 const LiveMonitor = page(() => import("./pages/LiveMonitor"));
 const Experiments = page(() => import("./pages/Experiments"));
@@ -82,6 +83,7 @@ function Shell() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route element={<RequireAuth><Layout /></RequireAuth>}>
+          <Route path="/home" element={<Home />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/live" element={<LiveMonitor />} />
           <Route path="/experiments" element={<Experiments />} />

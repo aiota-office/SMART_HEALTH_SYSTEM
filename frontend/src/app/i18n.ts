@@ -5,13 +5,15 @@ import { initReactI18next } from "react-i18next";
 // changes; untranslated keys fall back to English.
 const en = {
   nav: {
-    monitor: "Monitor", learn: "Learn", lab: "Laboratory", manage: "Manage", help: "Help",
-    dashboard: "Dashboard", live: "Live Health Monitor", oscilloscope: "Digital Oscilloscope", analytics: "Signal Analytics",
-    experiments: "Biomedical Experiments", anatomy: "3D Human Anatomy", simulation: "Virtual Simulation Lab",
-    faults: "Fault Simulation Lab", assistant: "AI Lab Assistant", learning: "Student Learning Portal",
-    quizzes: "Assessments and Quizzes", achievements: "Achievements", devices: "IoT Devices", twin: "Hardware Digital Twin",
-    calibration: "Calibration Center", temperature: "Temperature Lab (MLX90614)", biosignals: "Biosignal Lab (ESP32)", firmware: "Firmware Upload", recordings: "Recording and Playback", reports: "Experiment Reports",
-    compliance: "Specification Compliance", faculty: "Faculty Dashboard", admin: "Administration", docs: "Documentation",
+    // Groups
+    lab: "Hardware Lab", analyze: "Analysis", learn: "Learning", manage: "Management",
+    // Short labels: the page header carries the full title.
+    home: "Home", dashboard: "Dashboard", live: "Live Monitor", twin: "Digital Twin",
+    oscilloscope: "Oscilloscope", analytics: "Signal Analytics", recordings: "Recordings", reports: "Reports",
+    experiments: "Experiments", anatomy: "3D Anatomy", simulation: "Simulation Lab", faults: "Fault Lab",
+    assistant: "AI Assistant", learning: "Learning Portal", quizzes: "Quizzes", achievements: "Achievements",
+    devices: "IoT Devices", calibration: "Calibration", temperature: "Temperature Lab", biosignals: "Biosignal Lab",
+    firmware: "Firmware Upload", compliance: "Compliance", faculty: "Faculty", admin: "Administration", docs: "Help & Docs",
     settings: "Settings",
   },
   disclaimer: "Educational and experimental use only — not a medical device, not for diagnosis or patient monitoring.",

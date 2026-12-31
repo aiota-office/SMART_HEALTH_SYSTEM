@@ -1,7 +1,7 @@
 import {
   Activity, Award, BookOpen, Bot, Boxes, BrainCircuit, ClipboardCheck, Cpu, FileText, FlaskConical, Gauge, GraduationCap,
-  HardDriveUpload, HeartPulse, LayoutDashboard, LifeBuoy, ListChecks, Network, Settings, ShieldCheck, SlidersHorizontal, TriangleAlert,
-  Thermometer, Users, Video, Waves, Zap, type LucideIcon,
+  HardDriveUpload, HeartPulse, House, LayoutDashboard, LifeBuoy, ListChecks, Microscope, ScanHeart, Settings, ShieldCheck,
+  SlidersHorizontal, TriangleAlert, Thermometer, Users, Video, Waves, Wrench, Zap, ChartLine, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -12,57 +12,72 @@ export interface NavItem {
   anyOf?: string[];
 }
 
-export const NAV: { group: string; items: NavItem[] }[] = [
+export interface NavGroup {
+  group: string;
+  icon: LucideIcon;
+  items: NavItem[];
+}
+
+/** Always visible at the top of the sidebar. */
+export const PINNED: NavItem[] = [
+  { key: "home", path: "/home", icon: House },
+  { key: "dashboard", path: "/dashboard", icon: LayoutDashboard },
+  { key: "live", path: "/live", icon: HeartPulse },
+  { key: "twin", path: "/twin", icon: ScanHeart },
+];
+
+/** Folding groups: only the open ones show their pages, so the sidebar stays short. */
+export const NAV: NavGroup[] = [
   {
-    group: "monitor",
+    group: "lab",
+    icon: Microscope,
     items: [
-      { key: "dashboard", path: "/dashboard", icon: LayoutDashboard },
-      { key: "live", path: "/live", icon: HeartPulse },
+      { key: "biosignals", path: "/lab/biosignals", icon: Zap },
+      { key: "temperature", path: "/lab/temperature", icon: Thermometer },
+      { key: "devices", path: "/devices", icon: Cpu },
+      { key: "firmware", path: "/firmware", icon: HardDriveUpload, permission: "firmware.flash" },
+      { key: "calibration", path: "/calibration", icon: Gauge },
+    ],
+  },
+  {
+    group: "analyze",
+    icon: ChartLine,
+    items: [
       { key: "oscilloscope", path: "/oscilloscope", icon: Waves },
       { key: "analytics", path: "/analytics", icon: Activity },
+      { key: "recordings", path: "/recordings", icon: Video },
+      { key: "reports", path: "/reports", icon: FileText },
     ],
   },
   {
     group: "learn",
+    icon: GraduationCap,
     items: [
       { key: "experiments", path: "/experiments", icon: FlaskConical },
       { key: "anatomy", path: "/anatomy", icon: BrainCircuit },
       { key: "simulation", path: "/simulation", icon: SlidersHorizontal },
       { key: "faults", path: "/faults", icon: TriangleAlert },
-      { key: "assistant", path: "/assistant", icon: Bot },
-      { key: "learning", path: "/learning", icon: GraduationCap },
+      { key: "learning", path: "/learning", icon: BookOpen },
       { key: "quizzes", path: "/quizzes", icon: ListChecks },
       { key: "achievements", path: "/achievements", icon: Award },
-    ],
-  },
-  {
-    group: "lab",
-    items: [
-      { key: "temperature", path: "/lab/temperature", icon: Thermometer },
-      { key: "biosignals", path: "/lab/biosignals", icon: Zap },
-      { key: "firmware", path: "/firmware", icon: HardDriveUpload, permission: "firmware.flash" },
-      { key: "devices", path: "/devices", icon: Cpu },
-      { key: "twin", path: "/twin", icon: Network },
-      { key: "calibration", path: "/calibration", icon: Gauge },
-      { key: "recordings", path: "/recordings", icon: Video },
-      { key: "reports", path: "/reports", icon: FileText },
-      { key: "compliance", path: "/compliance", icon: ClipboardCheck },
+      { key: "assistant", path: "/assistant", icon: Bot },
     ],
   },
   {
     group: "manage",
+    icon: Wrench,
     items: [
       { key: "faculty", path: "/faculty", icon: Users, permission: "students.review" },
       { key: "admin", path: "/admin", icon: ShieldCheck, anyOf: ["users.manage", "audit.read"] },
+      { key: "compliance", path: "/compliance", icon: ClipboardCheck },
     ],
   },
-  {
-    group: "help",
-    items: [
-      { key: "docs", path: "/docs", icon: BookOpen },
-      { key: "settings", path: "/settings", icon: Settings },
-    ],
-  },
+];
+
+/** Small links at the foot of the sidebar. */
+export const FOOTER: NavItem[] = [
+  { key: "docs", path: "/docs", icon: LifeBuoy },
+  { key: "settings", path: "/settings", icon: Settings },
 ];
 
 export const BRAND_ICONS = { Boxes, LifeBuoy };

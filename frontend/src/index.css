@@ -170,8 +170,47 @@ body {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+/* Home page backdrop and body twin (decorative). */
+.hb-draw {
+  animation: hb-draw 6s linear infinite;
+}
+@keyframes hb-draw {
+  from {
+    stroke-dashoffset: 1400;
+  }
+  to {
+    stroke-dashoffset: -1400;
+  }
+}
+.hb-ping {
+  animation: hb-ping 3s ease-out infinite;
+}
+@keyframes hb-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.twin-scan {
+  animation: twin-scan 4s ease-in-out infinite alternate;
+}
+@keyframes twin-scan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(560px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .flow {
+  .flow,
+  .hb-draw,
+  .hb-ping,
+  .twin-scan {
     animation: none;
   }
 }

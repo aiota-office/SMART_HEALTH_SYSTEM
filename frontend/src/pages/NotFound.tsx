@@ -5,8 +5,8 @@ import { Empty } from "../components/ui";
 export default function NotFound() {
   return (
     <Empty icon={Compass} title="Page not found">
-      <Link className="text-accent underline" to="/dashboard">
-        Back to the dashboard
+      <Link className="text-accent underline" to="/home">
+        Back to Home
       </Link>
     </Empty>
   );

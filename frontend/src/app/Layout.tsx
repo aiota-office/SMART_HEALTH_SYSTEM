@@ -1,4 +1,4 @@
-import { LogOut, Menu, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,10 @@ import { can, useAuth } from "../stores/auth";
 import { connectLive, disconnectLive } from "../stores/live";
 import { usePrefs } from "../stores/prefs";
 import { useToast } from "../stores/toast";
-import { NAV } from "./nav";
+import { FOOTER, NAV, PINNED, type NavItem } from "./nav";
+
+const RAIL_KEY = "aiota-nav-rail";
+const OPEN_KEY = "aiota-nav-open";
 
 export function Logo({ small }: { small?: boolean }) {
   return (
@@ -53,6 +56,14 @@ export function Layout() {
   const { user, token, clear } = useAuth();
   const kiosk = usePrefs((s) => s.kiosk);
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(RAIL_KEY) === "1");
+  const [openGroups, setOpenGroups] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]") as string[];
+    } catch {
+      return [];
+    }
+  });
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -60,7 +71,11 @@ export function Layout() {
     if (token) connectLive(token);
     return () => disconnectLive();
   }, [token]);
-  useEffect(() => setOpen(false), [location.pathname]);
+  const [flyout, setFlyout] = useState<{ group: string; top: number } | null>(null);
+  useEffect(() => {
+    setOpen(false);
+    setFlyout(null);
+  }, [location.pathname]);
 
   async function logout() {
     await post("/auth/logout").catch(() => undefined);
@@ -68,49 +83,148 @@ export function Layout() {
     navigate("/login");
   }
 
-  const visible = NAV.map((g) => ({
-    ...g,
-    items: g.items.filter((i) => (!i.permission || can(user, i.permission)) && (!i.anyOf || i.anyOf.some((p) => can(user, p)))),
-  })).filter((g) => g.items.length);
+  const allowed = (i: NavItem) => (!i.permission || can(user, i.permission)) && (!i.anyOf || i.anyOf.some((p) => can(user, p)));
+  const visible = NAV.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length);
+  const activeGroup = visible.find((g) => g.items.some((i) => location.pathname.startsWith(i.path)))?.group;
+  const rail = kiosk || collapsed;
+  // Opening a page opens its group once; the user can still fold it afterwards.
+  useEffect(() => {
+    if (activeGroup) setOpenGroups((prev) => (prev.includes(activeGroup) ? prev : [...prev, activeGroup]));
+  }, [activeGroup]);
 
-  const sidebar = (
-    <nav aria-label="Main" className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-5">
-      <Logo small={kiosk} />
-      {visible.map((g) => (
-        <div key={g.group}>
-          {!kiosk && <p className="mb-1.5 px-2.5 text-[11px] font-semibold tracking-[0.12em] text-mute uppercase">{t(`nav.${g.group}`)}</p>}
-          <ul className="space-y-0.5">
-            {g.items.map((i) => (
-              <li key={i.key}>
-                <NavLink
-                  to={i.path}
-                  title={t(`nav.${i.key}`)}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex min-h-11 items-center gap-3 rounded-xl px-2.5 text-sm transition-colors",
-                      kiosk && "justify-center px-0",
-                      isActive ? "bg-accent/10 font-medium text-accent" : "text-mute hover:bg-hover hover:text-ink",
-                    )
-                  }
-                >
-                  <i.icon className="size-[18px] shrink-0" aria-hidden />
-                  {!kiosk && <span className="truncate">{t(`nav.${i.key}`)}</span>}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </nav>
+  function toggleGroup(group: string) {
+    setOpenGroups((prev) => {
+      const next = prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group];
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+      return next;
+    });
+  }
+  function setRail(value: boolean) {
+    setCollapsed(value);
+    localStorage.setItem(RAIL_KEY, value ? "1" : "0");
+  }
+
+  const link = (i: NavItem, mobile: boolean, nested = false) => (
+    <li key={i.key}>
+      <NavLink
+        to={i.path}
+        title={t(`nav.${i.key}`)}
+        className={({ isActive }) =>
+          cn(
+            "relative flex min-h-10 items-center gap-3 rounded-xl px-2.5 text-sm transition-colors",
+            rail && !mobile && "justify-center px-0",
+            nested && !(rail && !mobile) && "pl-4",
+            isActive ? "bg-accent/10 font-medium text-accent" : "text-mute hover:bg-hover hover:text-ink",
+          )
+        }
+      >
+        {({ isActive }) => (
+          <>
+            {isActive && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-accent" aria-hidden />}
+            <i.icon className="size-[18px] shrink-0" aria-hidden />
+            {!(rail && !mobile) && <span className="truncate">{t(`nav.${i.key}`)}</span>}
+          </>
+        )}
+      </NavLink>
+    </li>
   );
+
+  const sidebar = (mobile: boolean) => {
+    const asRail = rail && !mobile;
+    return (
+      <nav aria-label="Main" className="flex h-full flex-col px-3 py-4">
+        <div className={cn("mb-4 flex items-center", asRail ? "justify-center" : "justify-between pl-1")}>
+          <Logo small={asRail} />
+        </div>
+        <div className="-mx-1 flex-1 space-y-4 overflow-y-auto px-1">
+          <ul className="space-y-0.5">{PINNED.filter(allowed).map((i) => link(i, mobile))}</ul>
+          <div className="space-y-1 border-t border-line pt-3">
+            {visible.map((g) => {
+              const open = openGroups.includes(g.group);
+              if (asRail) {
+                // Icons only: a group icon opens the full sidebar on that group.
+                return (
+                  <button
+                    key={g.group}
+                    title={t(`nav.${g.group}`)}
+                    aria-label={t(`nav.${g.group}`)}
+                    aria-expanded={flyout?.group === g.group}
+                    onClick={(e) => {
+                      const top = e.currentTarget.getBoundingClientRect().top;
+                      setFlyout((f) => (f?.group === g.group ? null : { group: g.group, top }));
+                    }}
+                    className={cn(
+                      "flex min-h-10 w-full items-center justify-center rounded-xl transition-colors",
+                      g.group === activeGroup ? "bg-accent/10 text-accent" : "text-mute hover:bg-hover hover:text-ink",
+                    )}
+                  >
+                    <g.icon className="size-[18px]" aria-hidden />
+                  </button>
+                );
+              }
+              return (
+                <div key={g.group}>
+                  <button
+                    onClick={() => toggleGroup(g.group)}
+                    aria-expanded={open}
+                    className={cn(
+                      "flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-left text-sm font-medium transition-colors hover:bg-hover",
+                      g.group === activeGroup ? "text-ink" : "text-mute",
+                    )}
+                  >
+                    <g.icon className="size-[18px] shrink-0" aria-hidden />
+                    <span className="flex-1 truncate">{t(`nav.${g.group}`)}</span>
+                    <span className="rounded-md bg-hover px-1.5 text-[10px] text-mute tabular-nums">{g.items.length}</span>
+                    <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+                  </button>
+                  {open && <ul className="mt-0.5 ml-[19px] space-y-0.5 border-l border-line pl-1.5">{g.items.map((i) => link(i, mobile, true))}</ul>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-3 space-y-0.5 border-t border-line pt-3">
+          <ul className="space-y-0.5">{FOOTER.map((i) => link(i, mobile))}</ul>
+          {!kiosk && !mobile && (
+            <button
+              onClick={() => setRail(!collapsed)}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className={cn("flex min-h-10 w-full items-center gap-3 rounded-xl px-2.5 text-sm text-mute hover:bg-hover hover:text-ink", asRail && "justify-center px-0")}
+            >
+              {collapsed ? <PanelLeftOpen className="size-[18px]" /> : <PanelLeftClose className="size-[18px]" />}
+              {!asRail && <span>Collapse</span>}
+            </button>
+          )}
+        </div>
+      </nav>
+    );
+  };
 
   return (
     <div className="flex h-full">
-      <aside className={cn("hidden shrink-0 border-r border-line bg-panel md:block", kiosk ? "w-[72px]" : "w-64")}>{sidebar}</aside>
+      <aside className={cn("hidden shrink-0 border-r border-line bg-panel transition-[width] md:block", rail ? "w-[72px]" : "w-60")}>{sidebar(false)}</aside>
+      {rail && flyout && (() => {
+        const g = visible.find((x) => x.group === flyout.group);
+        if (!g) return null;
+        return (
+          <>
+            <button className="fixed inset-0 z-40 hidden cursor-default md:block" aria-label="Close menu" onClick={() => setFlyout(null)} />
+            <div
+              className="fixed left-[76px] z-50 hidden w-60 rounded-2xl border border-line bg-panel-solid p-2 shadow-lg md:block"
+              style={{ top: Math.min(flyout.top - 8, window.innerHeight - (g.items.length * 42 + 56)) }}
+              role="menu"
+            >
+              <p className="px-2.5 pt-1 pb-1.5 text-[11px] font-semibold tracking-[0.12em] text-mute uppercase">{t(`nav.${g.group}`)}</p>
+              <ul className="space-y-0.5">{g.items.map((i) => link(i, true))}</ul>
+            </div>
+          </>
+        );
+      })()}
       <AnimatePresence>
         {open && (
           <motion.aside initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} className="fixed inset-y-0 left-0 z-40 w-72 border-r border-line bg-panel-solid md:hidden">
-            {sidebar}
+            {sidebar(true)}
           </motion.aside>
         )}
       </AnimatePresence>

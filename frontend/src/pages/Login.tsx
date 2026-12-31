@@ -33,11 +33,11 @@ export default function Login() {
   const login = useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
   const setup = useForm<SetupForm>({ resolver: zodResolver(setupSchema) });
 
-  if (token) return <Navigate to={(location.state as { from?: string } | null)?.from ?? "/dashboard"} replace />;
+  if (token) return <Navigate to={(location.state as { from?: string } | null)?.from ?? "/home"} replace />;
 
   const done = (r: { token: string; user: User }) => {
     set(r.token, r.user);
-    navigate("/dashboard");
+    navigate("/home");
   };
 
   return (

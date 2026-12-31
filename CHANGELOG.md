@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Home page, shorter sidebar, body digital twin
+
+- New Home page (`/home`), now the first page after sign-in: a smart-healthcare hero drawn in SVG (no image
+  files, works offline), the body digital twin, vital signs, board connection, getting-started steps and a
+  launcher for every module.
+- Sidebar: four pinned links (Home, Dashboard, Live Monitor, Digital Twin), then folding groups (Hardware Lab,
+  Analysis, Learning, Management) with short labels, Help and Settings at the foot, and a Collapse button. In the
+  icons-only layout a group icon opens a small menu.
+- Digital Twin page has two views: Body (the kit's seven sensor points on a human figure, each showing its live
+  value marked hardware or simulated, or "Unavailable" when nothing fresh arrived) and Hardware (the existing
+  device topology, which no longer overflows the page).
+
 ## Unreleased — Board kit 2026-12, firmware upload from the website
 
 - Firmware for the seven board types of the Smart Health IoT kit replaces the four older sketches in
