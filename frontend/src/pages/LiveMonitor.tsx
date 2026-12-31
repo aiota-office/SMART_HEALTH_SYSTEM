@@ -2,7 +2,7 @@ import { Droplets, HeartPulse, Thermometer, Wind, Zap } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Waveform } from "../charts/Waveform";
-import { ModeSwitch, PauseButton, RecordingControls, VitalCard } from "../components/live";
+import { PauseButton, RecordingControls, VitalCard } from "../components/live";
 import { Badge, Card, Note, PageHeader } from "../components/ui";
 import { useLive } from "../stores/live";
 import { usePrefs } from "../stores/prefs";
@@ -23,7 +23,8 @@ export const CHANNELS: { id: string; label: string; hardware: boolean }[] = [
 ];
 
 export default function LiveMonitor() {
-  const [selected, setSelected] = useState(["ECG", "RESP", "PPG"]);
+  // Channels the sensor kit can actually acquire.
+  const [selected, setSelected] = useState(["ECG", "EMG", "GSR"]);
   const [seconds, setSeconds] = useState(8);
   const mode = useLive((s) => s.mode);
   const kiosk = usePrefs((s) => s.kiosk);
@@ -31,7 +32,7 @@ export default function LiveMonitor() {
 
   return (
     <>
-      <PageHeader title="Live Health Monitor" subtitle="Up to six channels at once. Waveforms show raw values in the unit reported by the source." icon={HeartPulse} actions={<><ModeSwitch /><PauseButton /></>} />
+      <PageHeader title="Live Health Monitor" subtitle="Up to six channels at once. Waveforms show raw values in the unit reported by the source." icon={HeartPulse} actions={<PauseButton />} />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <VitalCard k="heart_rate" icon={HeartPulse} accent="text-danger" />
         <VitalCard k="spo2" icon={Droplets} accent="text-accent" />
@@ -49,7 +50,7 @@ export default function LiveMonitor() {
               className={`min-h-10 rounded-xl border px-3 text-sm ${selected.includes(c.id) ? "border-accent bg-accent/15 text-accent" : "border-line text-mute"}`}
             >
               {c.label}
-              {mode === "hardware" && !c.hardware && <span className="ml-1 text-[10px]">(no hardware)</span>}
+              {mode === "hardware" && !c.hardware && <span className="ml-1 text-[10px]">(not in kit)</span>}
             </button>
           ))}
           <label className="ml-auto flex items-center gap-2 text-xs text-mute">
@@ -60,8 +61,8 @@ export default function LiveMonitor() {
           </label>
         </div>
         {mode === "hardware" && (
-          <Note tone="warn">
-            Hardware mode shows only data from registered devices. Channels without connected hardware stay empty — nothing is filled in.
+          <Note>
+            Only real sensor data is shown. A channel stays empty until its board is connected, and each one says how to acquire it.
           </Note>
         )}
       </Card>
@@ -69,7 +70,7 @@ export default function LiveMonitor() {
         {selected.map((id) => {
           const c = CHANNELS.find((x) => x.id === id)!;
           return (
-            <Card key={id} title={c.label} actions={<><Link to={`/anatomy?source=${id}`} className="text-xs text-accent underline">Show on 3D body</Link>{mode === "simulation" ? <Badge tone="sim">simulated</Badge> : <Badge tone="success">hardware</Badge>}</>}>
+            <Card key={id} title={c.label} actions={<><Link to={`/anatomy?source=${id}`} className="text-xs text-accent underline">Show on 3D body</Link>{mode === "simulation" && <Badge tone="sim">simulated</Badge>}</>}>
               <Waveform channel={id} seconds={seconds} height={kiosk ? 120 : 160} />
             </Card>
           );

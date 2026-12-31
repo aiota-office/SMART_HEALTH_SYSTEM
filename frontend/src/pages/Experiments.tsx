@@ -8,9 +8,9 @@ import type { ExperimentSummary } from "../types";
 
 export function AvailabilityBadge({ value }: { value: string }) {
   return value === "available" ? (
-    <Badge tone="success" title="Procured hardware exists; bench validation is still required">Hardware available · simulation</Badge>
+    <Badge tone="success" title="A sensor in the kit acquires this signal; bench validation is still required">Kit sensor available</Badge>
   ) : (
-    <Badge tone="sim" title="No hardware is procured; the experiment runs in simulation only">Simulation only · hardware pending</Badge>
+    <Badge title="The kit has no sensor for this yet; the guide explains the method and it can be practised in the Simulation Lab">No kit sensor yet</Badge>
   );
 }
 
@@ -27,9 +27,9 @@ export default function Experiments() {
 
   return (
     <>
-      <PageHeader title="Biomedical Experiments" subtitle="Fourteen measurement modules. Each works in simulation; modules with procured sensors can also run on hardware." icon={FlaskConical} />
+      <PageHeader title="Biomedical Experiments" subtitle="Fourteen measurement modules. Each guide explains how the signal is acquired with the sensor kit; modules without a kit sensor yet can be practised in the Simulation Lab." icon={FlaskConical} />
       <div className="mb-4 flex flex-wrap gap-3">
-        <Tabs value={filter} onChange={setFilter} items={[{ value: "all", label: "All" }, { value: "available", label: "Hardware available" }, { value: "pending", label: "Simulation only" }]} />
+        <Tabs value={filter} onChange={setFilter} items={[{ value: "all", label: "All" }, { value: "available", label: "Kit sensor available" }, { value: "pending", label: "No kit sensor yet" }]} />
         <Input className="max-w-xs" placeholder="Search experiments" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search experiments" />
       </div>
       {list.isLoading ? (

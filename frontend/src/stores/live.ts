@@ -87,7 +87,7 @@ interface LiveState {
 
 export const useLive = create<LiveState>(() => ({
   status: "idle",
-  mode: "simulation",
+  mode: "hardware",
   paused: false,
   params: {},
   scalars: {},
@@ -158,7 +158,7 @@ function handle(m: Incoming): void {
       useLive.setState({ status: "open", params: { ...(m.params as object), ...pendingParams } });
       syncChannels();
       if (Object.keys(pendingParams).length) send({ action: "params", params: pendingParams });
-      if (useLive.getState().mode !== "simulation") send({ action: "mode", mode: useLive.getState().mode });
+      if (m.mode !== useLive.getState().mode) send({ action: "mode", mode: useLive.getState().mode });
       if (useLive.getState().paused) send({ action: "pause", paused: true });
       break;
     case "waveform": {

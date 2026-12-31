@@ -70,7 +70,7 @@ function TwinSummary() {
   SPOTS.forEach((s) => counts[states[s.id].tone]++);
   return (
     <p className="text-xs text-mute">
-      {counts.hw} from hardware · {counts.sim} simulated · {counts.off} unavailable
+      {counts.hw} from hardware · {counts.sim} simulated · {counts.off} not connected
     </p>
   );
 }
@@ -157,9 +157,9 @@ export default function Home() {
       {/* Module launcher */}
       <section>
         <h2 className="mb-3 text-lg font-semibold tracking-tight">Explore the lab</h2>
-        <div className="columns-1 gap-4 md:columns-2 xl:columns-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[{ group: "start", icon: ScanHeart, items: PINNED.filter((i) => i.key !== "home") }, ...groups].map((g) => (
-            <div key={g.group} className="mb-4 break-inside-avoid rounded-2xl border border-line bg-panel p-4 shadow-card">
+            <div key={g.group} className="rounded-2xl border border-line bg-panel p-4 shadow-card">
               <p className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-mute uppercase">
                 <g.icon className="size-4 text-accent" /> {g.group === "start" ? "Monitor" : t(`nav.${g.group}`)}
               </p>

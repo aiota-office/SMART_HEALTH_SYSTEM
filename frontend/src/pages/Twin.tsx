@@ -54,7 +54,7 @@ function BodyView() {
         <Card title={spot.title} icon={spot.icon}>
           <div className="space-y-2 text-sm">
             <p className="font-mono text-2xl font-semibold">{st.value}</p>
-            <p>{st.tone === "hw" ? <Badge tone="success">hardware</Badge> : st.tone === "sim" ? <Badge tone="sim">simulated</Badge> : <Badge>unavailable</Badge>} <span className="text-mute">{st.note}</span></p>
+            <p>{st.tone === "hw" ? <Badge tone="success">hardware</Badge> : st.tone === "sim" ? <Badge tone="sim">simulated</Badge> : <Badge>not connected</Badge>} <span className="text-mute">{st.note}</span></p>
             <p className="text-mute">Board: {spot.board}</p>
             <p>{spot.what}</p>
             <Link to={spot.link} className="inline-flex items-center gap-1 font-medium text-accent hover:underline">Open its lab <ArrowRight className="size-3.5" /></Link>

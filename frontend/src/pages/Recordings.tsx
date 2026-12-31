@@ -180,7 +180,7 @@ export default function Recordings() {
               </div>
             </Card>
           </div>
-        ) : <Empty icon={Play} title="Select a session">Choose a recording to replay, rename, annotate or export.</Empty>}
+        ) : <Card><Empty icon={Play} title="Select a session">Choose a recording to replay, rename, annotate or export.</Empty></Card>}
       </div>
     </>
   );

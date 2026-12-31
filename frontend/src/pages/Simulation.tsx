@@ -1,8 +1,8 @@
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Waveform } from "../charts/Waveform";
-import { ModeBadge, PauseButton, RecordingControls } from "../components/live";
-import { Button, Card, Input, Note, PageHeader, Slider, Toggle } from "../components/ui";
+import { ModeBadge, PauseButton, RecordingControls, useSimulationWhileOpen } from "../components/live";
+import { Button, Card, Input, PageHeader, Slider, Toggle } from "../components/ui";
 import { live, useLive } from "../stores/live";
 import { CHANNELS } from "./LiveMonitor";
 
@@ -31,8 +31,8 @@ const ARTIFACTS: { key: string; label: string; min: number; max: number; step: n
 ];
 
 export default function Simulation() {
+  useSimulationWhileOpen();
   const params = useLive((s) => s.params);
-  const mode = useLive((s) => s.mode);
   const [channel, setChannel] = useState("ECG");
   const [seed, setSeed] = useState(String(params.seed ?? 42));
   const num = (k: string, d = 0) => (typeof params[k] === "number" ? (params[k] as number) : d);
@@ -41,13 +41,10 @@ export default function Simulation() {
     <>
       <PageHeader
         title="Virtual Simulation Lab"
-        subtitle="Deterministic educational signal generators. The same seed always reproduces the same signal. Every value produced here is simulated."
+        subtitle="Practice with deterministic signal generators. Simulation runs only while this page is open; every value here is labelled simulated and is never stored as a measurement."
         icon={SlidersHorizontal}
         actions={<><ModeBadge large /><PauseButton /></>}
       />
-      {mode !== "simulation" && (
-        <div className="mb-4"><Note tone="warn">You are in hardware mode, so these controls have no visible effect. <Button size="sm" onClick={() => live.setMode("simulation")}>Switch to simulation</Button></Note></div>
-      )}
       <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
         <div className="space-y-4">
           <Card title="Generated signal" actions={<RecordingControls defaultName="Simulation lab run" />}>

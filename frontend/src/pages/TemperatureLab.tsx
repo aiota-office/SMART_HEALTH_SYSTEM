@@ -6,7 +6,7 @@ import { LineChart } from "../charts/LineChart";
 import { Waveform } from "../charts/Waveform";
 import { HardwarePanel } from "../components/HardwarePanel";
 import { RawSerialViewer } from "../components/RawSerialViewer";
-import { ModeBadge, ModeSwitch, RecordingControls, useNow } from "../components/live";
+import { ModeBadge, RecordingControls, useNow } from "../components/live";
 import { Badge, Button, Card, Input, Note, PageHeader, Select } from "../components/ui";
 import { api, download, patch } from "../services/api";
 import { useLive } from "../stores/live";
@@ -84,8 +84,7 @@ export default function TemperatureLab() {
   });
 
   let banner: React.ReactNode;
-  if (mode === "simulation") banner = <Note tone="sim">Simulation mode: values come from the software simulator, not the sensor. Switch to Hardware to use the connected MLX90614.</Note>;
-  else if (!hw || hw.state === "disconnected") banner = <Note tone="warn">Hardware mode, but no device is connected. Connect the Arduino below — no values are shown until real readings arrive.</Note>;
+  if (!hw || hw.state === "disconnected") banner = <Note tone="warn">No temperature sensor is connected. Connect SH-TEMP-001 (ESP32 + MLX90614) or the Arduino Mega below, then hold the sensor 1–3 cm from the forehead. No values are shown until real readings arrive.</Note>;
   else if (hw.state === "reconnecting") banner = <Note tone="warn">The USB link was lost and is reconnecting. Hardware is unavailable; nothing is substituted.</Note>;
   else if (!fresh) banner = <Note tone="warn">Connected, but no valid reading in the last {STALE_MS / 1000} s — the data is stale. Check the sensor wiring (SDA → D20, SCL → D21).</Note>;
 
@@ -97,7 +96,6 @@ export default function TemperatureLab() {
         icon={Thermometer}
         actions={<>
           <ModeBadge large />
-          <ModeSwitch />
           <Button icon={full ? Minimize : Maximize} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.())}>{full ? "Exit full screen" : "Full screen"}</Button>
         </>}
       />

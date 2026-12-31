@@ -1,6 +1,6 @@
 /*
  * 3D body digital twin: the procedural teaching body with the kit's sensor points placed on it. Each
- * point shows what the platform is receiving now (hardware, simulated or unavailable — never a made-up
+ * point shows what the platform is receiving now (hardware, simulated or not connected — never a made-up
  * value). Parts can be inspected, isolated or exploded, and the camera has isometric and orthogonal views.
  */
 import { Line, OrbitControls, OrthographicCamera, PerspectiveCamera } from "@react-three/drei";
@@ -37,7 +37,7 @@ export const ORGAN_SPOTS: Record<OrganId, string[]> = {
 };
 
 const TONE_COLOR = { hw: "#34d399", sim: "#a78bfa", off: "#64748b" } as const;
-const TONE_LABEL = { hw: "hardware", sim: "simulated", off: "unavailable" } as const;
+const TONE_LABEL = { hw: "hardware", sim: "simulated", off: "not connected" } as const;
 
 type ViewId = "front" | "back" | "left" | "right" | "top" | "iso" | "isoBack";
 const HOME: V3 = [0, -0.05, 0];

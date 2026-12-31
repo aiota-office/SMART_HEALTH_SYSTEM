@@ -41,7 +41,8 @@ Button.displayName = "Button";
 
 export function Card({ className, children, title, actions, icon: Icon }: { className?: string; children?: ReactNode; title?: ReactNode; actions?: ReactNode; icon?: LucideIcon }) {
   return (
-    <section className={cn("rounded-2xl border border-line bg-panel p-5 shadow-card", className)}>
+    // "card": see index.css — cards that share a grid row end up the same height.
+    <section className={cn("card rounded-2xl border border-line bg-panel p-5 shadow-card", className)}>
       {(title || actions) && (
         <header className="mb-3 flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
@@ -107,7 +108,7 @@ export function Label({ children, hint, error, className }: { children: ReactNod
 
 export function PageHeader({ title, subtitle, actions, icon: Icon }: { title: string; subtitle?: string; actions?: ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-ink">
           {Icon && <Icon className="size-6 text-accent" aria-hidden />}
@@ -115,7 +116,7 @@ export function PageHeader({ title, subtitle, actions, icon: Icon }: { title: st
         </h1>
         {subtitle && <p className="mt-1 max-w-3xl text-sm text-mute">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

@@ -170,6 +170,13 @@ body {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+/* Cards in one grid row line up: a card that is a grid cell stretches by itself; a card wrapped alone in a
+   cell (a widget wrapper) fills that cell too. Stacked cards in a column keep their natural height. */
+.grid > .card,
+.grid > * > .card:only-child {
+  height: 100%;
+}
+
 /* Home page backdrop and body twin (decorative). */
 .hb-draw {
   animation: hb-draw 6s linear infinite;

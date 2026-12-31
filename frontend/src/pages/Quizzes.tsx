@@ -97,9 +97,9 @@ export default function Quizzes() {
       {quizzes.isLoading ? <Loading /> : quizzes.data?.length ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {quizzes.data.map((q) => (
-            <Card key={q.id} title={q.title}>
+            <Card key={q.id} title={q.title} className="flex flex-col">
               <p className="mb-3 text-sm text-mute">{q.questions} questions {q.experiment_code && `· ${q.experiment_code.toUpperCase()}`}</p>
-              <div className="flex items-center justify-between">
+              <div className="mt-auto flex items-center justify-between">
                 {q.best_score !== null ? <Badge tone="accent">Best {q.best_score}/{q.questions}</Badge> : <Badge>Not attempted</Badge>}
                 <Button variant="primary" size="sm" onClick={() => setTaking(q.id)}>Start</Button>
               </div>

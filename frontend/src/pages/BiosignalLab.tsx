@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Waveform } from "../charts/Waveform";
 import { HardwarePanel } from "../components/HardwarePanel";
-import { ModeBadge, ModeSwitch, RecordingControls, useNow } from "../components/live";
+import { ModeBadge, RecordingControls, useNow } from "../components/live";
 import { RawSerialViewer } from "../components/RawSerialViewer";
 import { Badge, Button, Card, Note, PageHeader } from "../components/ui";
 import { post } from "../services/api";
@@ -75,7 +75,6 @@ function channelFor(board: Board, mode: string): { channel: string; seconds: num
 }
 
 export default function BiosignalLab() {
-  const mode = useLive((s) => s.mode);
   const hw = useLive((s) => s.hardware) as HardwareStatus | null;
   const sensors = useLive((s) => s.sensors);
   const now = useNow(1000);
@@ -105,8 +104,7 @@ export default function BiosignalLab() {
   const usbPort = connected && hw?.link === "usb";
 
   let banner: React.ReactNode = null;
-  if (mode === "simulation") banner = <Note tone="sim">Simulation mode: board readings are not shown. Switch to Hardware to see the connected ESP32.</Note>;
-  else if (!connected) banner = <Note tone="warn">Hardware mode, but no board is connected. Connect its COM port below — nothing is shown until real readings arrive.</Note>;
+  if (!connected) banner = <Note tone="warn">No board is connected. Choose its port below (USB, Bluetooth or Wi-Fi) and press Connect — nothing is shown until real readings arrive. A new board needs its program first: use Firmware Upload.</Note>;
   else if (!board) banner = <Note>Connected. Waiting for the board to identify itself — press STATUS, or reset the board.</Note>;
   else if (!fresh) banner = <Note tone="warn">{BOARDS[board].label} is connected but not streaming. {board === "BIOAMP_EXG" ? "Choose a mode, then press Start." : "Press Start."}</Note>;
   else if (typeof reading?.data.adc_max === "number" && reading.data.adc_max <= FLAT_MAX)
@@ -120,7 +118,6 @@ export default function BiosignalLab() {
         icon={Activity}
         actions={<>
           <ModeBadge large />
-          <ModeSwitch />
           <Button icon={full ? Minimize : Maximize} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.())}>{full ? "Exit full screen" : "Full screen"}</Button>
         </>}
       />

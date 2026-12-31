@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Sensors first, aligned cards
+
+- The live connection starts in sensor mode: no simulated value is streamed or shown unless a simulation page is
+  open. Simulation runs only while the Simulation Lab or Fault Lab is open and stops when you leave it; the
+  Simulation/Hardware switch is gone from the measurement pages.
+- Wherever a reading is missing, the page says how to acquire it with the kit (`src/app/acquire.ts`): which board
+  (SH-ECG-001, SH-OXI-001, SH-TEMP-001…), how to place it, and a "How to connect" link. Channels the kit cannot
+  acquire say so. Vital cards, waveforms and both twins use it; the header badge reads "SENSORS · not connected".
+- Live Monitor opens on the kit's channels (ECG, EMG, GSR). Experiments are labelled "Kit sensor available" or
+  "No kit sensor yet".
+- Card alignment: cards in the same grid row are the same height on every page (including widget wrappers), page
+  header actions are centred and do not stretch, quiz buttons line up, the Home launcher is an even grid, and the
+  top bar no longer overflows on phones.
+
 ## Unreleased — 3D digital twin
 
 - Digital Twin page opens on a 3D body (loaded on demand; performance mode starts on the 2D view). The kit's

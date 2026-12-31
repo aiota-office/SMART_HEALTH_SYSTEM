@@ -52,7 +52,7 @@ Only the user's own MLX90614 firmware and the earlier GSR board sketch (USB and 
 |---|---|---|
 | Auth, RBAC (6 roles), audit, rate limit | ✅ | Argon2, revocable JWT, server-side permission checks |
 | Database + migrations + seed | ✅ | 32 tables, Alembic `0001`, SQLite WAL; PostgreSQL configurable but untested |
-| Simulation (13 signals, artifacts, faults, seed) | ✅ | 80 BPM / 1 mV reference |
+| Simulation (13 signals, artifacts, faults, seed) | ✅ | 80 BPM / 1 mV reference. Opt-in only: runs while the Simulation Lab or Fault Lab is open; the app starts in sensor mode and shows how to acquire each missing reading (tested in software, 2026-12-31) |
 | Dashboard (vitals, waves, status, latency, stale data, clock offset, widgets) | ✅ | |
 | Live monitor, oscilloscope (trigger, cursors, measurements, PNG/CSV, raw vs filtered) | ✅ | |
 | Signal analytics (filters, FFT, PSD, ECG/EEG/EMG/EOG/GSR/respiration) | ✅ | |

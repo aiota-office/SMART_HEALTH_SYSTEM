@@ -16,7 +16,10 @@ def record(client, headers, channels=("ECG",), seconds=1.5, experiment="ecg"):
     token = headers["Authorization"].split()[1]
     with client.websocket_connect(f"{API}/ws/live") as ws:
         ws.send_json({"action": "auth", "token": token})
-        assert ws.receive_json()["type"] == "ready"
+        ready = ws.receive_json()
+        assert ready["type"] == "ready"
+        assert ready["mode"] == "hardware"  # sensors first; simulation only when asked for
+        ws.send_json({"action": "mode", "mode": "simulation"})
         ws.send_json({"action": "subscribe", "channels": list(channels)})
         ws.send_json({"action": "record_start", "name": "test run", "experiment": experiment})
         seen, end = [], None
@@ -229,3 +232,16 @@ def test_assistant_is_grounded_and_refuses_diagnosis(client, auth):
     assert r["provider"] == "local" and r["sources"] and "[1]" in r["answer"]
     r = client.post(f"{API}/assistant/ask", headers=h, json={"question": "Can you diagnose my heart?"}).json()
     assert r["provider"] == "safety"
+
+
+def test_live_stream_sends_no_simulated_data_by_default(client, auth):
+    """Sensors first: until a page asks for simulation, nothing generated is streamed."""
+    token = auth("student")["Authorization"].split()[1]
+    with client.websocket_connect(f"{API}/ws/live") as ws:
+        ws.send_json({"action": "auth", "token": token})
+        assert ws.receive_json()["mode"] == "hardware"
+        ws.send_json({"action": "subscribe", "channels": ["ECG", "PPG"]})
+        time.sleep(0.6)  # several simulator ticks would have passed
+        ws.send_json({"action": "ping", "t": 1})
+        while (m := ws.receive_json())["type"] != "pong":
+            assert m["type"] not in ("waveform", "scalars", "sensor_reading") or m.get("mode") == "hardware", m

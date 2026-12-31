@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lightbulb, Shuffle, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Waveform } from "../charts/Waveform";
+import { useSimulationWhileOpen } from "../components/live";
 import { Badge, Button, Card, Note, PageHeader, Select, Tabs } from "../components/ui";
 import { api, post } from "../services/api";
 import { can, useAuth } from "../stores/auth";
@@ -14,7 +15,6 @@ export default function Faults() {
   const [tab, setTab] = useState<"explore" | "challenge">("explore");
   const faults = useQuery({ queryKey: ["faults"], queryFn: () => api<Fault[]>("/faults") });
   const active = useLive((s) => s.fault);
-  const mode = useLive((s) => s.mode);
   const user = useAuth((s) => s.user);
   const qc = useQueryClient();
   const [challenge, setChallenge] = useState<number | null>(null);
@@ -22,12 +22,12 @@ export default function Faults() {
   const [guess, setGuess] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
+  useSimulationWhileOpen(); // faults are practised on the simulated stream only
   useEffect(() => () => live.fault(null), []); // leaving the page clears any injected fault
 
   const start = useMutation({
     mutationFn: () => post<{ id: number }>("/faults/challenge"),
     onSuccess: ({ id }) => {
-      if (mode !== "simulation") live.setMode("simulation");
       setChallenge(id);
       setHints([]);
       setGuess("");
@@ -49,7 +49,6 @@ export default function Faults() {
         <Card title="Simulated ECG stream" actions={active.code ? <Badge tone="danger">Fault active</Badge> : <Badge tone="success">Normal</Badge>}>
           <Waveform channel="ECG" seconds={6} height={220} />
           {active.log && <p className="mt-2 font-mono text-xs text-warn">log › {active.log}</p>}
-          {mode !== "simulation" && <Note tone="warn">Switch to simulation mode to see injected faults.</Note>}
         </Card>
         {tab === "explore" ? (
           <Card title="Inject a fault">

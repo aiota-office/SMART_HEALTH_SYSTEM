@@ -36,7 +36,8 @@ async def live(ws: WebSocket):
         await ws.close(code=4401)
         return
 
-    state = {"mode": "simulation", "paused": False, "recorder": None}
+    # Sensors first: nothing simulated is streamed unless the user opens a simulation page.
+    state = {"mode": "hardware", "paused": False, "recorder": None}
     stream = SimStream()
     queue = hub.subscribe()
     send_lock = asyncio.Lock()

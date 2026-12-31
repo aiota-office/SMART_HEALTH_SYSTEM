@@ -33,7 +33,7 @@ export function Logo({ small }: { small?: boolean }) {
 function Toasts() {
   const { items, dismiss } = useToast();
   return (
-    <div className="fixed right-3 bottom-3 z-[60] flex w-80 flex-col gap-2" aria-live="polite">
+    <div className="fixed right-3 bottom-3 z-[60] flex w-[min(20rem,calc(100vw-1.5rem))] flex-col gap-2" aria-live="polite">
       {items.map((t) => (
         <button
           key={t.id}
@@ -229,12 +229,12 @@ export function Layout() {
         )}
       </AnimatePresence>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="z-30 flex min-h-16 items-center gap-2 border-b border-line bg-panel px-4">
+        <header className="z-30 flex min-h-16 min-w-0 items-center gap-2 border-b border-line bg-panel px-3 sm:px-4">
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
           <ModeBadge />
-          <ConnectionStatus compact={kiosk} />
+          <span className="hidden sm:contents"><ConnectionStatus compact={kiosk} /></span>
           <RecordingIndicator />
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-right text-xs leading-tight sm:block">

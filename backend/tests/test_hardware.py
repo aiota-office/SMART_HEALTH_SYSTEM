@@ -193,6 +193,9 @@ def test_simulation_mode_never_shows_hardware_readings(client, auth):
         with client.websocket_connect(f"{API}/ws/live") as ws:
             ws.send_json({"action": "auth", "token": token})
             ws.receive_json(), ws.receive_json()
+            ws.send_json({"action": "mode", "mode": "simulation"})
+            while ws.receive_json()["type"] != "mode":
+                pass
             serial_service.process_line(line(surface_c=36.0, minimum_c=35.9, maximum_c=36.1, variation_c=0.2, surface_f=96.8))
             readings = []
             for _ in range(60):

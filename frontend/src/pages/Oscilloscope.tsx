@@ -2,7 +2,7 @@ import { Camera, Download, Maximize, Waves } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Waveform, type WaveformHandle } from "../charts/Waveform";
-import { ModeSwitch, PauseButton } from "../components/live";
+import { PauseButton } from "../components/live";
 import { Button, Card, Input, Note, PageHeader, Select, Slider, Toggle } from "../components/ui";
 import { useLive } from "../stores/live";
 import { fmt, measure, saveBlob, toCsv, type Measurements } from "../utils/measure";
@@ -82,7 +82,7 @@ export default function Oscilloscope() {
         title="Digital Oscilloscope"
         subtitle="A software waveform viewer for teaching. Its bandwidth is limited by the sensor sampling rate (shown below), not comparable to a bench oscilloscope."
         icon={Waves}
-        actions={<><ModeSwitch /><PauseButton /></>}
+        actions={<PauseButton />}
       />
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
         <div ref={box} className="space-y-3 bg-bg">

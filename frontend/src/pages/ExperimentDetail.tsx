@@ -3,7 +3,7 @@ import { Activity, ArrowLeft, BookOpen, Cable, ClipboardCheck, Code2, Copy, Down
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Waveform } from "../charts/Waveform";
-import { ModeBadge, ModeSwitch, RecordingControls } from "../components/live";
+import { ModeBadge, RecordingControls } from "../components/live";
 import { Badge, Button, Card, ErrorNote, Input, Loading, Note, PageHeader } from "../components/ui";
 import { api, download, patch } from "../services/api";
 import { useLive } from "../stores/live";
@@ -98,7 +98,7 @@ export default function ExperimentDetail() {
       {e.availability === "pending" && <div className="mb-4"><Note tone="sim">No hardware for this module has been procured. Everything below runs on simulated signals, which are labelled as such.</Note></div>}
       <div className="grid gap-4 xl:grid-cols-[1.25fr_1fr]">
         <div className="space-y-4">
-          <Card title="Live measurement" icon={Activity} actions={<ModeSwitch />}>
+          <Card title="Live measurement" icon={Activity} actions={<ModeBadge />}>
             <Waveform channel={e.channel} seconds={6} height={170} />
             <p className="mt-2 text-xs text-mute">
               Channel {e.channel} · {e.sample_rate} samples/s in simulation · unit {e.unit} (simulation) — hardware streams report their own unit.

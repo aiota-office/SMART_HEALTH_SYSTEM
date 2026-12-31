@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Award, Clock, Cpu, Droplets, Eye, EyeOff, HeartPuls
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Waveform } from "../charts/Waveform";
-import { ConnectionStatus, ModeBadge, ModeSwitch, PauseButton, RecordingControls, useNow, VitalCard } from "../components/live";
+import { ConnectionStatus, ModeBadge, PauseButton, RecordingControls, useNow, VitalCard } from "../components/live";
 import { Badge, Button, Card, Modal, PageHeader } from "../components/ui";
 import { api } from "../services/api";
 import { STALE_MS, useLive } from "../stores/live";
@@ -69,7 +69,6 @@ function StatusWidget() {
         ))}
       </dl>
       <div className="mt-3 flex flex-wrap gap-2">
-        <ModeSwitch />
         <PauseButton />
       </div>
     </Card>
@@ -181,7 +180,7 @@ export default function Dashboard() {
         actions={
           <>
             <RecordingControls />
-            <Button size="sm" variant={editing ? "primary" : "secondary"} onClick={() => setEditing(!editing)}>
+            <Button variant={editing ? "primary" : "secondary"} onClick={() => setEditing(!editing)}>
               {editing ? "Done" : "Customise"}
             </Button>
           </>

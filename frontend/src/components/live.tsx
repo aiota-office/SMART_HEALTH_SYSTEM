@@ -1,5 +1,7 @@
 import { Circle, CirclePause, CirclePlay, Cpu, FlaskConical, Pause, Play, Square, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { acquireFor } from "../app/acquire";
 import { can, useAuth } from "../stores/auth";
 import { live, SCALAR_STALE_MS, STALE_MS, useLive, type Scalar } from "../stores/live";
 import { Badge, Button, cn, Input } from "./ui";
@@ -24,31 +26,21 @@ export function ModeBadge({ large }: { large?: boolean }) {
       <FlaskConical className="size-3.5" /> SIMULATION
     </Badge>
   ) : (
-    <Badge tone="success" className={large ? "px-3 py-1 text-sm" : ""} title="Values come from registered hardware devices">
-      <Cpu className="size-3.5" /> HARDWARE{link ? ` · ${link}` : " · no source"}
+    <Badge tone={link ? "success" : undefined} className={large ? "px-3 py-1 text-sm" : ""} title="Readings come only from connected sensor boards">
+      <Cpu className="size-3.5" /> SENSORS{link ? ` · ${link}` : " · not connected"}
     </Badge>
   );
 }
 
-export function ModeSwitch() {
-  const mode = useLive((s) => s.mode);
-  const recording = useLive((s) => s.recording.active);
-  return (
-    <div className="flex rounded-xl border border-line bg-bg-2 p-1" role="radiogroup" aria-label="Acquisition mode">
-      {(["simulation", "hardware"] as const).map((m) => (
-        <button
-          key={m}
-          role="radio"
-          aria-checked={mode === m}
-          title={recording ? "Switching mode stops the current recording" : undefined}
-          onClick={() => mode !== m && live.setMode(m)}
-          className={cn("min-h-9 rounded-lg px-3 text-xs font-medium capitalize", mode === m ? (m === "simulation" ? "bg-sim text-on-sim" : "bg-emerald text-on-emerald") : "text-mute")}
-        >
-          {m}
-        </button>
-      ))}
-    </div>
-  );
+/**
+ * Simulation is opt-in: it runs only while a page that teaches with it is open (Simulation Lab, Fault
+ * Lab) and the app returns to sensor readings when that page closes.
+ */
+export function useSimulationWhileOpen(): void {
+  useEffect(() => {
+    live.setMode("simulation");
+    return () => live.setMode("hardware");
+  }, []);
 }
 
 export function ConnectionStatus({ compact }: { compact?: boolean }) {
@@ -102,10 +94,10 @@ export function RecordingControls({ experiment = "", defaultName = "" }: { exper
   const [name, setName] = useState(defaultName);
   if (!can(user, "sessions.record")) return <p className="text-xs text-mute">Your role cannot record sessions.</p>;
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
       {!rec.active ? (
         <>
-          <Input className="max-w-56" placeholder="Session name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} aria-label="Session name" />
+          <Input className="w-44 sm:w-52" placeholder="Session name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} aria-label="Session name" />
           <Button variant="primary" disabled={status !== "open"} onClick={() => live.startRecording(name || `${experiment || "Free"} recording ${new Date().toLocaleString()}`, experiment)}>
             <Circle className="size-2.5 fill-[#e5484d] text-[#e5484d]" aria-hidden /> Start recording
           </Button>
@@ -144,6 +136,7 @@ export function useScalar(key: string): { scalar: Scalar | undefined; usable: bo
 export function VitalCard({ k, icon: Icon, accent }: { k: string; icon: React.ComponentType<{ className?: string }>; accent: string }) {
   const { scalar, usable, stale } = useScalar(k);
   const mode = useLive((s) => s.mode);
+  const how = acquireFor(k);
   return (
     <div className="glass flex min-h-28 flex-col justify-between rounded-2xl border border-line p-3.5">
       <div className="flex items-center justify-between text-xs text-mute">
@@ -158,19 +151,18 @@ export function VitalCard({ k, icon: Icon, accent }: { k: string; icon: React.Co
           <span className="ml-1 text-sm font-normal text-mute">{scalar!.unit}</span>
         </p>
       ) : (
-        <p className="text-sm text-mute">{stale ? "Stale — no recent update" : scalar ? "Invalid signal" : "Unavailable"}</p>
+        <p className="text-sm font-medium text-mute">{stale ? "Stale — no recent update" : scalar ? "Invalid signal" : mode === "hardware" ? "Not connected" : "Waiting for simulator"}</p>
       )}
-      <p className="truncate text-[11px] text-mute" title={scalar?.source}>
-        {usable
-          ? scalar?.source
-            ? `Source: ${scalar.source}`
-            : scalar?.mode === "simulation"
-              ? "Simulated test device"
-              : "Hardware reading"
-          : mode === "hardware"
-            ? "No hardware data for this measurement"
-            : "Waiting for simulator"}
-      </p>
+      {usable || stale || scalar || mode !== "hardware" ? (
+        <p className="truncate text-[11px] text-mute" title={scalar?.source}>
+          {usable ? (scalar?.source ? `Source: ${scalar.source}` : scalar?.mode === "simulation" ? "Simulated test device" : "Hardware reading") : stale ? "Check the board connection" : scalar ? "The sensor reports an error" : "Simulation Lab"}
+        </p>
+      ) : (
+        <p className="text-[11px] leading-snug text-mute" title={how?.how}>
+          {how?.board ? <>Acquire with <span className="text-ink">{how.board.split(" — ")[0].split(" (")[0]}</span> · </> : null}
+          {how && <Link to={how.lab} className="font-medium text-accent hover:underline">How to connect</Link>}
+        </p>
+      )}
     </div>
   );
 }

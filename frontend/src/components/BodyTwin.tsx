@@ -2,12 +2,13 @@ import { Activity, Brain, Droplets, Fingerprint, HeartPulse, Thermometer, Wind, 
 import { useNavigate } from "react-router-dom";
 import { SCALAR_STALE_MS, STALE_MS, useLive, type HardwareStatus, type Scalar } from "../stores/live";
 import { usePrefs } from "../stores/prefs";
+import { acquireFor } from "../app/acquire";
 import { useNow } from "./live";
 
 /**
  * Body digital twin: the kit's sensors placed where they measure on the body, each showing what the
  * platform is actually receiving. A value appears only when a reading arrived recently; it is marked
- * hardware or simulated by its own source, and anything else reads "unavailable".
+ * hardware or simulated by its own source, and anything else reads "Not connected" with how to acquire it.
  */
 export interface TwinSpot {
   id: string;
@@ -20,6 +21,8 @@ export interface TwinSpot {
   side: "left" | "right";
   labelY: number;
   scalar?: string;
+  /** Key in ACQUIRE that explains how to get this reading. */
+  acquire: string;
   /** Adapter sensor names whose live stream feeds this point. */
   sensors: string[];
   link: string;
@@ -27,19 +30,19 @@ export interface TwinSpot {
 }
 
 export const SPOTS: TwinSpot[] = [
-  { id: "brain", title: "Brain & eyes · EEG / EOG", board: "BioAmp EXG Pill · SH-EXG-001/002", icon: Brain, x: 150, y: 44, side: "left", labelY: 30, sensors: ["BIOAMP_EXG"], link: "/lab/biosignals",
+  { id: "brain", title: "Brain & eyes · EEG / EOG", board: "BioAmp EXG Pill · SH-EXG-001/002", icon: Brain, x: 150, y: 44, side: "left", labelY: 30, acquire: "EEG", sensors: ["BIOAMP_EXG"], link: "/lab/biosignals",
     what: "Electrodes on the scalp (EEG) or beside the eyes (EOG) pick up microvolt potentials; the BioAmp EXG Pill amplifies them for the ESP32's 12-bit ADC." },
-  { id: "temp", title: "Skin temperature", board: "MLX90614 IR · SH-TEMP-001", icon: Thermometer, x: 176, y: 58, side: "right", labelY: 70, scalar: "temperature", sensors: ["MLX90614"], link: "/lab/temperature",
+  { id: "temp", title: "Skin temperature", board: "MLX90614 IR · SH-TEMP-001", icon: Thermometer, x: 176, y: 58, side: "right", labelY: 70, scalar: "temperature", acquire: "temperature", sensors: ["MLX90614"], link: "/lab/temperature",
     what: "An infrared thermometer reads skin surface temperature without contact. Surface temperature is not core body temperature." },
-  { id: "heart", title: "Heart · ECG", board: "DFRobot SEN0213 · SH-ECG-001", icon: HeartPulse, x: 176, y: 196, side: "right", labelY: 190, scalar: "heart_rate", sensors: ["DFROBOT_ECG"], link: "/lab/biosignals",
+  { id: "heart", title: "Heart · ECG", board: "DFRobot SEN0213 · SH-ECG-001", icon: HeartPulse, x: 176, y: 196, side: "right", labelY: 190, scalar: "heart_rate", acquire: "heart_rate", sensors: ["DFROBOT_ECG"], link: "/lab/biosignals",
     what: "Three chest or limb electrodes record the heart's electrical activity; heart rate is computed from R-peaks." },
-  { id: "breath", title: "Breathing · radar", board: "MR60BHA2 60 GHz · SH-RESP-001", icon: Wind, x: 136, y: 232, side: "left", labelY: 200, scalar: "respiration_rate", sensors: ["MR60BHA2"], link: "/lab/biosignals",
+  { id: "breath", title: "Breathing · radar", board: "MR60BHA2 60 GHz · SH-RESP-001", icon: Wind, x: 136, y: 232, side: "left", labelY: 200, scalar: "respiration_rate", acquire: "respiration_rate", sensors: ["MR60BHA2"], link: "/lab/biosignals",
     what: "A 60 GHz radar in front of the chest senses breathing movement without contact. Values are module-reported and unvalidated." },
-  { id: "muscle", title: "Muscle · EMG", board: "Grove EMG v4.1 · SH-EMG-001", icon: Activity, x: 62, y: 300, side: "left", labelY: 330, sensors: ["GROVE_EMG"], link: "/lab/biosignals",
+  { id: "muscle", title: "Muscle · EMG", board: "Grove EMG v4.1 · SH-EMG-001", icon: Activity, x: 62, y: 300, side: "left", labelY: 330, acquire: "EMG", sensors: ["GROVE_EMG"], link: "/lab/biosignals",
     what: "Electrodes on the forearm pick up muscle activation; the Grove board outputs an envelope that rises with effort." },
-  { id: "spo2", title: "Blood oxygen · SpO₂", board: "DFRobot SEN0518 · SH-OXI-001", icon: Droplets, x: 266, y: 420, side: "right", labelY: 400, scalar: "spo2", sensors: ["SEN0518"], link: "/lab/biosignals",
+  { id: "spo2", title: "Blood oxygen · SpO₂", board: "DFRobot SEN0518 · SH-OXI-001", icon: Droplets, x: 266, y: 420, side: "right", labelY: 400, scalar: "spo2", acquire: "spo2", sensors: ["SEN0518"], link: "/lab/biosignals",
     what: "A fingertip optical module reports pulse rate and SpO₂. Values are module-reported and unvalidated." },
-  { id: "gsr", title: "Skin conductance · GSR", board: "Grove GSR · SH-GSR-001", icon: Fingerprint, x: 54, y: 420, side: "left", labelY: 450, scalar: "gsr", sensors: ["GROVE_GSR"], link: "/lab/biosignals",
+  { id: "gsr", title: "Skin conductance · GSR", board: "Grove GSR · SH-GSR-001", icon: Fingerprint, x: 54, y: 420, side: "left", labelY: 450, scalar: "gsr", acquire: "gsr", sensors: ["GROVE_GSR"], link: "/lab/biosignals",
     what: "Two finger electrodes measure how easily a tiny current passes through the skin, which changes with sweat-gland activity." },
 ];
 
@@ -64,13 +67,14 @@ export function spotState(spot: TwinSpot, scalars: Record<string, Scalar>, hw: H
   if (mode === "simulation" && lastDataAt && now - lastDataAt < STALE_MS) {
     return { tone: "sim", value: spot.scalar ? "Waiting" : "Simulated", note: "Signal from the software simulator" };
   }
-  return { tone: "off", value: "Unavailable", note: "No board sending this measurement" };
+  const how = acquireFor(spot.acquire);
+  return { tone: "off", value: "Not connected", note: how?.board ? `Acquire with ${how.board}` : "No board sending this measurement" };
 }
 
 const TONE = {
   hw: { color: "#34d399", label: "Hardware" },
   sim: { color: "#a78bfa", label: "Simulated" },
-  off: { color: "#64748b", label: "Unavailable" },
+  off: { color: "#64748b", label: "Not connected" },
 } as const;
 
 export function useSpotStates(): Record<string, SpotState> {
@@ -163,7 +167,7 @@ export function BodyTwin({ selected, onSelect, compact = false }: { selected?: s
               <rect x={lx} y={sp.labelY} width={labelW} height="54" rx="10" fill="#0b2346" fillOpacity="0.85" stroke={active ? "#ffffff" : c} strokeOpacity={active ? 0.9 : 0.55} strokeWidth={active ? 2 : 1} />
               <text x={lx + 12} y={sp.labelY + 18} fill="#cbd5e1" fontSize="11">{sp.title}</text>
               <text x={lx + 12} y={sp.labelY + 38} fill="#ffffff" fontSize="16" fontWeight="600">{st.value}</text>
-              <text x={lx + labelW - 10} y={sp.labelY + 38} fill={c} fontSize="10" textAnchor="end">{TONE[st.tone].label}</text>
+              {st.tone !== "off" && <text x={lx + labelW - 10} y={sp.labelY + 38} fill={c} fontSize="10" textAnchor="end">{TONE[st.tone].label}</text>}
               {!compact && <title>{`${sp.board} — ${st.note}`}</title>}
             </g>
           );

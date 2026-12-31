@@ -5,6 +5,20 @@ import { usePrefs } from "../stores/prefs";
 import { applyFilter, decimate, FilterError, findTrigger, type DisplayFilter } from "../utils/signal";
 import { cn } from "../components/ui";
 import { channelColor, cssVar, resolveColor } from "./colors";
+import { Link } from "react-router-dom";
+import { acquireFor } from "../app/acquire";
+
+/** Shown instead of a waveform when no sensor sends this channel: how to acquire it, never a stand-in. */
+export function NoSensor({ channel, compact }: { channel: string; compact?: boolean }) {
+  const a = acquireFor(channel);
+  return (
+    <div className="max-w-md space-y-1">
+      <p className="font-medium text-ink">No {channel} sensor connected</p>
+      {a && !compact && <p className="text-xs">{a.board ? <>Acquire it with <span className="font-medium">{a.board}</span>.</> : a.how}</p>}
+      {a?.board && <Link to={a.lab} className="text-xs font-medium text-accent hover:underline">How to connect →</Link>}
+    </div>
+  );
+}
 
 export interface WaveformHandle {
   /** The samples currently on screen (after filtering), oldest first. */
@@ -39,6 +53,7 @@ export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
   const performance = usePrefs((s) => s.performance);
   const theme = usePrefs((s) => s.theme);
   const paused = useLive((s) => s.paused);
+  const mode = useLive((s) => s.mode);
   const opts = useRef({ filter, compareRaw, trigger, yRange, cursors, seconds });
   opts.current = { filter, compareRaw, trigger, yRange, cursors, seconds };
 
@@ -163,8 +178,8 @@ export const Waveform = forwardRef<WaveformHandle, Props>(function Waveform(
         </span>
       )}
       {state !== "ok" && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-mute">
-          {state === "error" ? <span className="text-danger">{error}</span> : paused ? "Display paused" : `Waiting for ${channel} data…`}
+        <div className="absolute inset-0 flex items-center justify-center p-3 text-center text-sm text-mute">
+          {state === "error" ? <span className="text-danger">{error}</span> : paused ? "Display paused" : mode === "simulation" ? `Waiting for simulated ${channel} data…` : <NoSensor channel={channel} compact={height < 140} />}
         </div>
       )}
     </div>

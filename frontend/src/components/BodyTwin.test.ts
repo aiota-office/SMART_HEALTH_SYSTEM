@@ -25,7 +25,7 @@ describe("body twin states", () => {
     const missing = spotState(spot("spo2"), {}, null, "hardware", null, NOW);
     for (const s of [stale, invalid, missing]) {
       expect(s.tone).toBe("off");
-      expect(s.value).toBe("Unavailable");
+      expect(s.value).toBe("Not connected");
     }
   });
 
