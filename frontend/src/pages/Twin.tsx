@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ScanHeart } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 import { BodyTwin, SPOTS, useSpotStates } from "../components/BodyTwin";
-import { Badge, Card, Note, PageHeader, Tabs } from "../components/ui";
+import { Badge, Card, Loading, Note, PageHeader, Tabs } from "../components/ui";
 import { api } from "../services/api";
 import { useLive } from "../stores/live";
+import { usePrefs } from "../stores/prefs";
+
+const TwinBody3D = lazy(() => import("../anatomy/TwinBody3D"));
 import type { Device, SensorItem } from "../types";
 
 interface Acq { serial: { running: boolean; port: string | null }; mqtt: { configured: boolean; connected: boolean } }
@@ -15,13 +18,26 @@ type Selected = { kind: "sensor"; item: SensorItem } | { kind: "device"; item: D
  * 2D twin drawn from the real registry: links appear only where a sensor is mapped to a device,
  * and animate only while that device is online. Nothing is drawn from assumptions.
  */
+type TwinView = "3d" | "body" | "hardware";
+const VIEW_KEY = "aiota-twin-view";
+
 export default function Twin() {
-  const [view, setView] = useState<"body" | "hardware">("body");
+  const performance = usePrefs((s) => s.performance);
+  // 3D is loaded on demand; performance mode (Raspberry Pi) starts on the light 2D view.
+  const [view, setViewState] = useState<TwinView>(() => (localStorage.getItem(VIEW_KEY) as TwinView | null) ?? (performance ? "body" : "3d"));
+  const setView = (v: TwinView) => {
+    setViewState(v);
+    localStorage.setItem(VIEW_KEY, v);
+  };
   return (
     <>
-      <PageHeader title="Digital Twin" subtitle="Body twin: where each kit sensor measures and what it is sending now. Hardware twin: the live device topology from the registry. Lightweight 2D views suited to the Raspberry Pi." icon={ScanHeart}
-        actions={<Tabs value={view} onChange={setView} items={[{ value: "body", label: "Body" }, { value: "hardware", label: "Hardware" }]} />} />
-      {view === "body" ? <BodyView /> : <HardwareTwin />}
+      <PageHeader title="Digital Twin" subtitle="3D body: rotate, use isometric views and inspect each part with the kit's live sensor points. Body: the same points in a light 2D view. Hardware: the live device topology from the registry." icon={ScanHeart}
+        actions={<Tabs value={view} onChange={setView} items={[{ value: "3d", label: "3D body" }, { value: "body", label: "2D body" }, { value: "hardware", label: "Hardware" }]} />} />
+      {view === "3d" ? (
+        <Suspense fallback={<Loading rows={4} />}>
+          <TwinBody3D />
+        </Suspense>
+      ) : view === "body" ? <BodyView /> : <HardwareTwin />}
     </>
   );
 }

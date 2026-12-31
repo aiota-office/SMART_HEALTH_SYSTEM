@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — 3D digital twin
+
+- Digital Twin page opens on a 3D body (loaded on demand; performance mode starts on the 2D view). The kit's
+  seven sensor points sit on the procedural teaching body with pulsing markers, leader lines and live labels
+  (hardware, simulated or unavailable).
+- Camera: Isometric (true orthographic) and Iso back, Front, Back, Left, Right and Top views, a perspective /
+  orthographic switch, turntable, reset and full screen.
+- Inspect parts: click a body part or sensor point to see what it is, which kit sensors read it and their live
+  values; Focus zooms to it. Layer switches, X-ray (hide skin), isolate and exploded views.
+
 ## Unreleased — Home page, shorter sidebar, body digital twin
 
 - New Home page (`/home`), now the first page after sign-in: a smart-healthcare hero drawn in SVG (no image
